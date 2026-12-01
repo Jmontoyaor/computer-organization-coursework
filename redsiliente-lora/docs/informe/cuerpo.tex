@@ -1,11 +1,32 @@
-\begin{center}\fcolorbox{borde}{azulclaro}{\parbox{0.92\textwidth}{\small Todos los resultados de este documento se obtuvieron ejecutando las pruebas en el PC de desarrollo (Ubuntu, gcc 13, Python 3.12, PlatformIO, Renode 1.17.1). Lo que necesita las placas y el analizador lógico queda marcado \textbf{PENDIENTE (hardware)}.}}\end{center}
+\section{Objetivos}
+
+\subsection{Objetivo general}
+
+Verificar los firmwares del proyecto Redsiliente (nodo ESP32 y gateway STM32L072) y su comunicación hasta el PC, con pruebas ejecutables cuyos resultados queden registrados en una matriz de verificación.
+
+\subsection{Objetivos específicos}
+
+\begin{itemize}
+\item Contar los periféricos, las líneas (de código y de señal) y las entradas de cada firmware.
+\item Describir cada conexión del sistema y su tipo.
+\item Documentar y probar la comunicación serie gateway $\rightarrow$ PC (LPUART1, 115200 8N1).
+\item Escribir en C la lógica que no depende del hardware y probarla en el PC.
+\item Clasificar los tipos de test de firmware y aplicar los que no requieren las placas.
+\item Reunir los resultados en una matriz de verificación separada en \emph{Test $\rightarrow$ Software} y \emph{Test $\rightarrow$ Firmware}.
+\end{itemize}
 
 \section{Resumen}
 
 Redsiliente es una red de reporte de daños para emergencias sin señal celular: dos \textbf{nodos ESP32} (LILYGO T3 v1.6.1) envían reportes por \textbf{LoRa P2P a 915 MHz} a un \textbf{gateway STM32L072} (B-L072Z-LRWAN1), que los reenvía por \textbf{UART (LPUART1 $\rightarrow$ ST-LINK $\rightarrow$ USB)} al PC del PMU. En esta rama se agregó:
 
+
 {\footnotesize\setlength{\tabcolsep}{3.5pt}
 \begin{xltabular}{\textwidth}{@{}LLL@{}}
+\caption{Aportes de esta rama y su resultado.}\\
+\toprule
+\textbf{Aporte} & \textbf{Dónde} & \textbf{Resultado} \\
+\midrule\endfirsthead
+\caption[]{Aportes de esta rama y su resultado (continuación).}\\
 \toprule
 \textbf{Aporte} & \textbf{Dónde} & \textbf{Resultado} \\
 \midrule\endhead
@@ -14,7 +35,7 @@ Lógica del firmware STM32 pasada a \textbf{C} con pruebas en el PC & \texttt{fi
 Prueba de la \textbf{comunicación UART} por pseudo-terminal a 115200 8N1 & \texttt{protocolo/\allowbreak{}tests/\allowbreak{}test\_\allowbreak{}uart\_\allowbreak{}pty.\allowbreak{}c} & 174 de 174 \\
 Diferencial contra el firmware original (privado, local) & no versionado & 16 000 de 16 000 iguales \\
 \textbf{Veredicto automático} de la simulación en Renode & \texttt{firmware/\allowbreak{}gateway\_\allowbreak{}cli\_\allowbreak{}pwm/\allowbreak{}sim/\allowbreak{}verificar\_\allowbreak{}simulacion.\allowbreak{}py} & PASA 12 / 12 casos verificables \\
-Compilación de los 3 firmwares sin advertencias & PlatformIO & OK (tamaños en la sec. 4) \\
+Compilación de los 3 firmwares sin advertencias & PlatformIO & OK (tamaños en la sec. 5) \\
 Este informe (md + PDF) & \texttt{docs/\allowbreak{}} & --- \\
 \bottomrule
 \end{xltabular}}
@@ -22,8 +43,14 @@ Este informe (md + PDF) & \texttt{docs/\allowbreak{}} & --- \\
 
 \section{Análisis del repositorio}
 
+
 {\footnotesize\setlength{\tabcolsep}{3.5pt}
 \begin{xltabular}{\textwidth}{@{}LLL@{}}
+\caption{Partes del repositorio y su estado antes de esta rama.}\\
+\toprule
+\textbf{Parte} & \textbf{Qué es} & \textbf{Estado antes de esta rama} \\
+\midrule\endfirsthead
+\caption[]{Partes del repositorio y su estado antes de esta rama (continuación).}\\
 \toprule
 \textbf{Parte} & \textbf{Qué es} & \textbf{Estado antes de esta rama} \\
 \midrule\endhead
@@ -38,8 +65,14 @@ Firmware del nodo ESP32 y del receptor LoRa & \texttt{OMANROQUI/\allowbreak{}Red
 
 Commits de esta rama (\texttt{feat/\allowbreak{}redsiliente-verificacion}):
 
+
 {\footnotesize\setlength{\tabcolsep}{3.5pt}
 \begin{xltabular}{\textwidth}{@{}LL@{}}
+\caption{Commits de la rama.}\\
+\toprule
+\textbf{Commit} & \textbf{Contenido} \\
+\midrule\endfirsthead
+\caption[]{Commits de la rama (continuación).}\\
 \toprule
 \textbf{Commit} & \textbf{Contenido} \\
 \midrule\endhead
@@ -53,17 +86,23 @@ Commits de esta rama (\texttt{feat/\allowbreak{}redsiliente-verificacion}):
 
 \section{Contraste con lo pedido}
 
+
 {\footnotesize\setlength{\tabcolsep}{3.5pt}
 \begin{xltabular}{\textwidth}{@{}LLLL@{}}
+\caption{Contraste entre lo pedido y el repositorio.}\\
+\toprule
+\textbf{Punto pedido} & \textbf{Qué había en el repo} & \textbf{Qué se agregó} & \textbf{Estado} \\
+\midrule\endfirsthead
+\caption[]{Contraste entre lo pedido y el repositorio (continuación).}\\
 \toprule
 \textbf{Punto pedido} & \textbf{Qué había en el repo} & \textbf{Qué se agregó} & \textbf{Estado} \\
 \midrule\endhead
-Firmware -- 2 (ESP32, STM32): periféricos \#, líneas \#, entradas \# & Tablas de pines y periféricos sin conteos; el ESP32 fuera del repo & Conteos por firmware: periféricos, líneas de código y líneas de señal, entradas y salidas (sec. 4); script \texttt{tools/\allowbreak{}metricas\_\allowbreak{}firmware.\allowbreak{}py} & Cumplido \\
-Tipo de test de firmware & Simulación sin veredicto; pruebas de campo históricas & Clasificación de 8 tipos y cuáles se aplicaron (sec. 8) & Cumplido \\
-Comunicación gateway -- UART & Formato descrito en el README & Contrato completo, librería C y prueba por pseudo-terminal 115200 8N1 (sec. 6) & Cumplido (falta captura real en Logic 2) \\
-Proyecto $\rightarrow$ C & Todo en C++/Arduino & Lógica de \texttt{gateway\_\allowbreak{}cli\_\allowbreak{}pwm} y protocolo en C11 con enlace C (sec. 7) & Cumplido \\
-Matriz de verificación (al final) con Test $\rightarrow$ Software y Test $\rightarrow$ Firmware & No existía & Sec. 12 & Cumplido \\
-Conexiones / tipo de conexiones & Diagrama y tablas de pines & Tabla de cada enlace con su tipo (sec. 5) & Cumplido \\
+Firmware -- 2 (ESP32, STM32): periféricos \#, líneas \#, entradas \# & Tablas de pines y periféricos sin conteos; el ESP32 fuera del repo & Conteos por firmware: periféricos, líneas de código y líneas de señal, entradas y salidas (sec. 5); script \texttt{tools/\allowbreak{}metricas\_\allowbreak{}firmware.\allowbreak{}py} & Cumplido \\
+Tipo de test de firmware & Simulación sin veredicto; pruebas de campo históricas & Clasificación de 8 tipos y cuáles se aplicaron (sec. 9) & Cumplido \\
+Comunicación gateway -- UART & Formato descrito en el README & Contrato completo, librería C y prueba por pseudo-terminal 115200 8N1 (sec. 7) & Cumplido (falta captura real en Logic 2) \\
+Proyecto $\rightarrow$ C & Todo en C++/Arduino & Lógica de \texttt{gateway\_\allowbreak{}cli\_\allowbreak{}pwm} y protocolo en C11 con enlace C (sec. 8) & Cumplido \\
+Matriz de verificación (al final) con Test $\rightarrow$ Software y Test $\rightarrow$ Firmware & No existía & Sec. 14 & Cumplido \\
+Conexiones / tipo de conexiones & Diagrama y tablas de pines & Tabla de cada enlace con su tipo (sec. 6) & Cumplido \\
 Documento & README & Este informe en md y PDF & Cumplido \\
 \bottomrule
 \end{xltabular}}
@@ -75,8 +114,14 @@ Documento & README & Este informe en md y PDF & Cumplido \\
 
 \subsection{Nodo --- ESP32 (\texttt{node\_\allowbreak{}reporter}, LILYGO T3 v1.6.1)}
 
+
 {\footnotesize\setlength{\tabcolsep}{3.5pt}
 \begin{xltabular}{\textwidth}{@{}LLL@{}}
+\caption{Nodo ESP32: periféricos, líneas y entradas.}\\
+\toprule
+\textbf{Concepto} & \textbf{Cantidad} & \textbf{Detalle} \\
+\midrule\endfirsthead
+\caption[]{Nodo ESP32: periféricos, líneas y entradas (continuación).}\\
 \toprule
 \textbf{Concepto} & \textbf{Cantidad} & \textbf{Detalle} \\
 \midrule\endhead
@@ -96,8 +141,14 @@ Derivación: 9 + 10 + 1 = 20 líneas de señal (tabla "Nodo (ESP32)" de la sec. 
 
 \subsection{Gateway --- STM32L072 (\texttt{gateway\_\allowbreak{}receiver}, B-L072Z-LRWAN1)}
 
+
 {\footnotesize\setlength{\tabcolsep}{3.5pt}
 \begin{xltabular}{\textwidth}{@{}LLL@{}}
+\caption{Gateway STM32L072: periféricos, líneas y entradas.}\\
+\toprule
+\textbf{Concepto} & \textbf{Cantidad} & \textbf{Detalle} \\
+\midrule\endfirsthead
+\caption[]{Gateway STM32L072: periféricos, líneas y entradas (continuación).}\\
 \toprule
 \textbf{Concepto} & \textbf{Cantidad} & \textbf{Detalle} \\
 \midrule\endhead
@@ -117,8 +168,14 @@ Derivación: 4 + 12 + 2 = 18 (PA5/LD2 no se usa: comparte pin con DIO4).
 
 \subsection{Firmware de la guía --- STM32L072 (\texttt{gateway\_\allowbreak{}cli\_\allowbreak{}pwm}, misma placa)}
 
+
 {\footnotesize\setlength{\tabcolsep}{3.5pt}
 \begin{xltabular}{\textwidth}{@{}LLL@{}}
+\caption{Firmware de la guía en el STM32L072: periféricos, líneas y entradas.}\\
+\toprule
+\textbf{Concepto} & \textbf{Cantidad} & \textbf{Detalle} \\
+\midrule\endfirsthead
+\caption[]{Firmware de la guía en el STM32L072: periféricos, líneas y entradas (continuación).}\\
 \toprule
 \textbf{Concepto} & \textbf{Cantidad} & \textbf{Detalle} \\
 \midrule\endhead
@@ -137,8 +194,14 @@ La librería \texttt{protocolo/\allowbreak{}} (C, independiente de placa) suma \
 \section{Conexiones y tipo de conexiones}
 \input{figura_conexiones}
 
+
 {\scriptsize\setlength{\tabcolsep}{3.5pt}
 \begin{xltabular}{\textwidth}{@{}LLLLLLL@{}}
+\caption{Conexiones del sistema y su tipo.}\\
+\toprule
+\textbf{Enlace} & \textbf{Extremos} & \textbf{Tipo} & \textbf{Sincronía / dúplex} & \textbf{Topología} & \textbf{Medio} & \textbf{Velocidad / nivel} \\
+\midrule\endfirsthead
+\caption[]{Conexiones del sistema y su tipo (continuación).}\\
 \toprule
 \textbf{Enlace} & \textbf{Extremos} & \textbf{Tipo} & \textbf{Sincronía / dúplex} & \textbf{Topología} & \textbf{Medio} & \textbf{Velocidad / nivel} \\
 \midrule\endhead
@@ -164,7 +227,7 @@ MCO & RCC $\rightarrow$ PA8 & Reloj & Salida continua & Punto a punto & PCB $\ri
 \section{Comunicación gateway -- UART}
 
 \begin{itemize}
-\item \textbf{Periférico:} LPUART1 en PA2 (TX) / PA3 (RX), función alternativa AF6. En esta placa el \texttt{Serial} de STM32duino es LPUART1, no USART2 (los comentarios del firmware privado dicen USART2; ver sec. 9).
+\item \textbf{Periférico:} LPUART1 en PA2 (TX) / PA3 (RX), función alternativa AF6. En esta placa el \texttt{Serial} de STM32duino es LPUART1, no USART2 (los comentarios del firmware privado dicen USART2; ver sec. 10).
 \item \textbf{Formato:} 115200 baudios, 8 bits, sin paridad, 1 de parada. \texttt{BRR = 256$\cdot$32 MHz/\allowbreak{}115200 = 71111}.
 \item \textbf{Línea de datos:} la trama recibida por LoRa + \texttt{\textbar\allowbreak{}RSSI} + \texttt{\textbackslash{}r\textbackslash{}n}:
 \begin{lstlisting}
@@ -177,8 +240,14 @@ Trama: \texttt{DEVICE\_\allowbreak{}ID\textbar\allowbreak{}SEQ\textbar\allowbrea
 
 \textbf{Cómo se probó} (detalle en [\texttt{protocolo/\allowbreak{}README.\allowbreak{}md}](../protocolo/README.md)):
 
+
 {\footnotesize\setlength{\tabcolsep}{3.5pt}
 \begin{xltabular}{\textwidth}{@{}LLL@{}}
+\caption{Pruebas de la comunicación gateway--UART.}\\
+\toprule
+\textbf{Prueba} & \textbf{Qué hace} & \textbf{Resultado} \\
+\midrule\endfirsthead
+\caption[]{Pruebas de la comunicación gateway--UART (continuación).}\\
 \toprule
 \textbf{Prueba} & \textbf{Qué hace} & \textbf{Resultado} \\
 \midrule\endhead
@@ -193,8 +262,14 @@ Diferencial local & El \texttt{MessageProcessor::process} original (compilado en
 
 Decisión: la lógica que no depende del hardware se escribió en \textbf{C11} con enlace C (\texttt{extern "C"} en los \texttt{.\allowbreak{}h}), y el pegamento con Arduino/HAL (HardwareTimer, \texttt{Serial}, \texttt{digitalRead}, SPI) queda en C++ porque el core STM32duino es C++. Así la misma lógica corre en el STM32 y en el PC, donde se prueba con \texttt{gcc -std=c11 -Wall -Wextra -Werror -pedantic}.
 
+
 {\footnotesize\setlength{\tabcolsep}{3.5pt}
 \begin{xltabular}{\textwidth}{@{}LLL@{}}
+\caption{Módulos escritos en C.}\\
+\toprule
+\textbf{Módulo C} & \textbf{Origen} & \textbf{Qué hace} \\
+\midrule\endfirsthead
+\caption[]{Módulos escritos en C (continuación).}\\
 \toprule
 \textbf{Módulo C} & \textbf{Origen} & \textbf{Qué hace} \\
 \midrule\endhead
@@ -215,8 +290,14 @@ Comprobación de que el paso a C \textbf{no cambió el comportamiento}: el firmw
 \section{Tipos de test de firmware}
 \input{figura_tests}
 
+
 {\footnotesize\setlength{\tabcolsep}{3.5pt}
 \begin{xltabular}{\textwidth}{@{}LLLL@{}}
+\caption{Tipos de test de firmware.}\\
+\toprule
+\textbf{Tipo} & \textbf{Qué verifica} & \textbf{Herramienta} & \textbf{Aplicado} \\
+\midrule\endfirsthead
+\caption[]{Tipos de test de firmware (continuación).}\\
 \toprule
 \textbf{Tipo} & \textbf{Qué verifica} & \textbf{Herramienta} & \textbf{Aplicado} \\
 \midrule\endhead
@@ -270,14 +351,31 @@ python3 firmware/gateway_cli_pwm/sim/correr_simulacion.py --renode <ruta>/renode
 python3 tools/metricas_firmware.py firmware/gateway_cli_pwm protocolo             # líneas de código
 \end{lstlisting}
 
+\section{Conclusiones}
+
+\begin{itemize}
+\item La lógica del firmware STM32 que no depende del hardware quedó en C y se prueba en el PC en segundos: 54 pruebas y 439 verificaciones sin fallas. Al ejecutar el firmware en Renode, la salida es idéntica a la de antes del cambio, así que el paso a C no alteró el comportamiento.
+\item El contrato nodo $\rightarrow$ gateway $\rightarrow$ PC quedó escrito en una librería C y comprobado de tres formas independientes: vectores normativos (FIPS 180-4, RFC 4231), cruce con Python (6100 casos) y diferencial contra el firmware original (16 000 casos), todas sin diferencias.
+\item La comunicación gateway--UART se probó a 115200 8N1 sobre un pseudo-terminal real del sistema operativo, con las líneas de datos y de diagnóstico que escribe el gateway.
+\item La simulación pasó de registrar salidas a dar un veredicto automático con tolerancias explícitas: 12 de 12 casos verificables pasan.
+\item Contrastar el código con la documentación reveló 11 inconsistencias, entre ellas un ejemplo de ACK con la firma equivocada y una política distinta para tramas con firma inválida en el gateway y en el backend.
+\item Lo que falta depende del hardware: la captura con Logic 2 sobre las placas y la verificación del MCO, el SX1276 y el ADC, que el emulador no modela.
+\end{itemize}
+
 \section{Matriz de verificación}
 
 Métodos: \textbf{I} inspección, \textbf{A} análisis, \textbf{D} demostración, \textbf{P} prueba.
 
 \subsection{Test $\rightarrow$ Software (lógica y comunicación, ejecutadas en el PC)}
 
+
 {\scriptsize\setlength{\tabcolsep}{2.2pt}
 \begin{xltabular}{\textwidth}{@{}P{0.9cm}LLLLLLL@{}}
+\caption{Matriz de verificación: Test $\rightarrow$ Software.}\\
+\toprule
+\textbf{ID} & \textbf{Requisito} & \textbf{Componente} & \textbf{Método} & \textbf{Test} & \textbf{Criterio} & \textbf{Resultado observado} & \textbf{Estado} \\
+\midrule\endfirsthead
+\caption[]{Matriz de verificación: Test $\rightarrow$ Software (continuación).}\\
 \toprule
 \textbf{ID} & \textbf{Requisito} & \textbf{Componente} & \textbf{Método} & \textbf{Test} & \textbf{Criterio} & \textbf{Resultado observado} & \textbf{Estado} \\
 \midrule\endhead
@@ -304,8 +402,14 @@ SW-17 & Total protocolo & \texttt{protocolo} & P & \texttt{make -C protocolo tes
 
 \subsection{Test $\rightarrow$ Firmware (binario para el MCU, emulador y placa)}
 
+
 {\scriptsize\setlength{\tabcolsep}{2.2pt}
 \begin{xltabular}{\textwidth}{@{}P{0.9cm}LLLLLLL@{}}
+\caption{Matriz de verificación: Test $\rightarrow$ Firmware.}\\
+\toprule
+\textbf{ID} & \textbf{Requisito} & \textbf{Componente} & \textbf{Método} & \textbf{Test} & \textbf{Criterio} & \textbf{Resultado observado} & \textbf{Estado} \\
+\midrule\endfirsthead
+\caption[]{Matriz de verificación: Test $\rightarrow$ Firmware (continuación).}\\
 \toprule
 \textbf{ID} & \textbf{Requisito} & \textbf{Componente} & \textbf{Método} & \textbf{Test} & \textbf{Criterio} & \textbf{Resultado observado} & \textbf{Estado} \\
 \midrule\endhead
@@ -336,3 +440,17 @@ FW-22 & \texttt{SEQ} persistente y estado \texttt{NO RESPONDE} & Nodo & D & Prue
 
 
 \textbf{Resumen de la matriz:} 17 de 17 pruebas de software pasan; en firmware pasan 17 (2 de ellas históricas), 3 no son verificables en el emulador y 2 están pendientes de hardware.
+
+\unsec{Referencias}
+
+\begin{enumerate}
+\item Semtech. \emph{SX1276/77/78/79 --- 137 MHz to 1020 MHz Low Power Long Range Transceiver}, hoja de datos, rev. 7, 2020.
+\item STMicroelectronics. \emph{RM0367: Ultra-low-power STM32L0x3 advanced Arm-based 32-bit MCUs}, manual de referencia.
+\item STMicroelectronics. \emph{UM2115: Discovery kit for LoRaWAN, Sigfox and LPWAN protocols with STM32L0 (B-L072Z-LRWAN1)}, manual de usuario.
+\item Espressif Systems. \emph{ESP32 Technical Reference Manual}.
+\item NIST. \emph{FIPS PUB 180-4: Secure Hash Standard (SHS)}, 2015.
+\item H. Krawczyk, M. Bellare y R. Canetti. \emph{RFC 2104: HMAC --- Keyed-Hashing for Message Authentication}, IETF, 1997.
+\item M. Nystrom. \emph{RFC 4231: Identifiers and Test Vectors for HMAC-SHA-224, -256, -384 and -512}, IETF, 2005.
+\item Antmicro. \emph{Renode 1.17.1 documentation}, https://renode.readthedocs.io
+\item Repositorio del proyecto: https://github.com/Jmontoyaor/computer-organization-coursework (carpeta \texttt{redsiliente-lora}).
+\end{enumerate}
