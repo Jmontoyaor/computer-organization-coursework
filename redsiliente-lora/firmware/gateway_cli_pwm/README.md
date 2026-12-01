@@ -304,15 +304,17 @@ la placa; si se hace, guardarla en `redsiliente-lora/img/` (por ejemplo
 
 | Archivo | Qué hace |
 |---|---|
-| [`sim/correr_simulacion.py`](sim/correr_simulacion.py) | Prepara la plataforma, ejecuta Renode y mide los flancos |
+| [`sim/correr_simulacion.py`](sim/correr_simulacion.py) | Prepara la plataforma, ejecuta Renode, mide los flancos y al final llama al veredicto |
+| [`sim/verificar_simulacion.py`](sim/verificar_simulacion.py) | Compara cada caso de la sección 10 con lo esperado y decide PASA / FALLA (ver abajo) |
 | [`sim/simulacion.resc`](sim/simulacion.resc) | Escribe cada comando en el LPUART1 emulado, simula el botón y deja marcas por caso |
 | [`sim/lrwan1_ajustes.repl`](sim/lrwan1_ajustes.repl) | Conecta TIM3_CH2 a PB5 con AF4 y pone una "sonda" en PB5 |
 | [`sim/sonda.py`](sim/sonda.py) | Registra cada cambio de PB5 con el **tiempo virtual** del microcontrolador, como un canal de analizador lógico |
-| [`sim/resultados/`](sim/resultados/) | `uart.txt` (terminal), `eventos.csv` (flancos), `mediciones.md`, `pwm_simulado.png`, `renode.log` |
+| [`sim/resultados/`](sim/resultados/) | `uart.txt` (terminal), `eventos.csv` (flancos), `mediciones.md`, `veredicto.md`, `pwm_simulado.png`, `renode.log` |
 
 ```bash
-pio run                                                     # genera el .elf
-python sim/correr_simulacion.py --renode <ruta>/renode.exe  # ≈ 1 min
+pio run                                                  # genera el .elf
+python3 sim/correr_simulacion.py --renode <ruta>/renode  # ≈ 45 s (renode.exe en Windows)
+python3 sim/verificar_simulacion.py                      # solo el veredicto, sin emular
 ```
 
 Ajustes al modelo de Renode, todos justificados con documentación de ST:
@@ -323,6 +325,31 @@ Ajustes al modelo de Renode, todos justificados con documentación de ST:
   (por ejemplo 800 µs para CCR = 8000).
 - **PB5 con AF4 = TIM3_CH2.** Es lo que dice la tabla de funciones alternativas de la HAL
   (`stm32l0xx_hal_gpio_ex.h`) y lo que usa el core; el modelo de Renode lo tenía en AF2.
+
+### Veredicto automático
+
+`correr_simulacion.py` solo registra; [`sim/verificar_simulacion.py`](sim/verificar_simulacion.py)
+(Python 3, solo biblioteca estándar) decide. Mide `eventos.csv` con las mismas funciones de
+`correr_simulacion.py`, lee `uart.txt` y compara cada caso de la tabla de la sección 10 con
+tolerancias explícitas: periodo ±0,1 %, tiempo en alto ±0,1 % (mínimo un ciclo de 32 MHz,
+31,25 ns), duty ±0,01 puntos, al menos 5 ciclos por caso, salida fija sin flancos, y el texto
+exacto de la terminal (`help` con los 16 usos, `status` con `32000000 Hz` y `TIM3 CH2`, cada
+mensaje de error, `Raw edges: 8, valid presses: 1, bounces rejected: 3`). Los casos 11 (MCO),
+12 (`radio`) y 13 (`adc`) salen como **NO VERIFICABLE EN EMULADOR** con el motivo, no como
+falla. Imprime la tabla, escribe [`sim/resultados/veredicto.md`](sim/resultados/veredicto.md)
+y termina con código 0 solo si pasan todos los casos verificables; `correr_simulacion.py` lo
+llama al final (también con `--solo-analizar`) y devuelve ese mismo código.
+
+**Resultado después de pasar la lógica a C** (sección 13): la simulación se volvió a correr
+en Linux con Renode 1.17.1 portable sobre el firmware con los módulos en C. Veredicto:
+**PASA**, 12 de 12 casos verificables y 3 no verificables en el emulador. `uart.txt` es
+idéntico byte a byte al de la ejecución anterior a la refactorización. `eventos.csv` tiene los
+mismos 1172 flancos de PB5 con la misma secuencia de niveles, desplazados entre 0,17 y
+1,77 µs de tiempo virtual; periodos, tiempos en alto y duties no cambian (`mediciones.md`).
+`simulacion.resc` agrega las marcas `pwm_off` y `fin_simulacion` para medir el caso
+`pwm off`. El firmware termina las líneas con CRLF; el script guarda `uart.txt` con LF, como
+está en el repositorio. En ese equipo no estaba matplotlib, así que `pwm_simulado.png` es la
+de la ejecución anterior (el script la conserva y lo avisa).
 
 ### Terminal (extracto de `sim/resultados/uart.txt`)
 
