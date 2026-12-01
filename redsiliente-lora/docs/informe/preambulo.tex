@@ -1,0 +1,89 @@
+\documentclass[11pt,letterpaper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[spanish,es-noshorthands,es-tabla,es-nodecimaldot]{babel}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage[letterpaper,margin=2.4cm,headheight=14pt]{geometry}
+\usepackage{xcolor}
+\usepackage{amsmath,amssymb}
+\usepackage{array,booktabs,tabularx}
+\usepackage{enumitem}
+\usepackage[font=small,labelfont={bf,sf},format=hang]{caption}
+\usepackage{listings}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage{float}
+\usepackage{xltabular}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,shapes.geometric,shapes.misc,calc,fit,backgrounds,babel}
+\usepackage[colorlinks=true,linkcolor=azul,urlcolor=azul,citecolor=azul]{hyperref}
+
+% --------------------------------------------------------------- Autor
+% Escribe tu nombre entre las llaves para que aparezca bajo el título.
+\newcommand*{\autor}{}
+
+% ------------------------------------------------------------- Colores
+\definecolor{tinta}{HTML}{2B2B2B}
+\definecolor{gris}{HTML}{66707A}
+\definecolor{grisclaro}{HTML}{F4F5F7}
+\definecolor{borde}{HTML}{A7AEB8}
+\definecolor{azul}{HTML}{1F5FA6}
+\definecolor{azulclaro}{HTML}{E7EFF9}
+\definecolor{verde}{HTML}{2E7D4F}
+\definecolor{verdeclaro}{HTML}{E3F2E8}
+\definecolor{amarilloclaro}{HTML}{FFF3D1}
+\definecolor{naranja}{HTML}{C8650A}
+\definecolor{rojo}{HTML}{B3261E}
+
+% ----------------------------------------------------- Títulos y página
+\titleformat{\section}{\sffamily\Large\bfseries\color{azul}}{\thesection}{0.6em}{}
+\titleformat{\subsection}{\sffamily\large\bfseries\color{tinta}}{\thesubsection}{0.6em}{}
+\titlespacing*{\section}{0pt}{18pt plus 4pt minus 2pt}{8pt plus 2pt}
+\titlespacing*{\subsection}{0pt}{12pt plus 3pt minus 2pt}{5pt plus 2pt}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\sffamily\small\color{gris}Informe técnico: Redsiliente --- verificación}
+\fancyhead[R]{\sffamily\small\color{gris}ESP32 + STM32L072 (LoRa 915 MHz)}
+\fancyfoot[C]{\sffamily\small\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+
+\setlist{itemsep=3pt, topsep=4pt}
+\newcolumntype{L}{>{\raggedright\arraybackslash}X}
+\newcolumntype{P}[1]{>{\raggedright\arraybackslash}p{#1}}
+\renewcommand{\arraystretch}{1.15}
+
+% Referencia a líneas de Src/main.s dentro de los diagramas
+% ------------------------------------------------------ Estilos de TikZ
+\tikzset{
+  >={Stealth[length=2.3mm,width=1.7mm]},
+  base/.style={draw=tinta, line width=0.55pt, font=\scriptsize, align=center, inner sep=2.6pt,
+              execute at begin node={\hyphenpenalty=10000\exhyphenpenalty=10000}},
+  terminal/.style={base, rounded rectangle, fill=verdeclaro, minimum height=6.5mm,
+                   inner xsep=9pt, font=\scriptsize\bfseries},
+  proceso/.style={base, rectangle, rounded corners=1.5pt, fill=white, text width=#1, inner xsep=5.5pt, minimum height=7.5mm},
+  proceso/.default=44mm,
+  subrutina/.style={proceso=#1, fill=azulclaro, inner xsep=5.5pt, path picture={
+      \draw[tinta, line width=0.45pt]
+        ([xshift=3.2pt]path picture bounding box.north west) -- ([xshift=3.2pt]path picture bounding box.south west)
+        ([xshift=-3.2pt]path picture bounding box.north east) -- ([xshift=-3.2pt]path picture bounding box.south east);}},
+  subrutina/.default=44mm,
+  decision/.style={base, diamond, aspect=2.2, fill=amarilloclaro, inner sep=0.6pt, text width=#1},
+  decision/.default=14mm,
+  conector/.style={base, circle, fill=white, minimum size=5.5mm, inner sep=0pt, font=\scriptsize\bfseries},
+  flecha/.style={->, draw=tinta, line width=0.55pt},
+  et/.style={font=\scriptsize, text=gris, inner sep=1.6pt},
+  panel/.style={draw=borde, fill=grisclaro, rounded corners=4pt, line width=0.5pt, inner sep=3mm},
+  paneltit/.style={font=\footnotesize\bfseries\sffamily, text=azul, anchor=north, align=center, inner sep=0pt},
+  acento/.style={fill=azul!15, draw=azul, line width=0.9pt},
+}
+
+\lstset{basicstyle=\ttfamily\scriptsize, breaklines=true, frame=lines, framerule=0.4pt,
+  rulecolor=\color{borde}, showstringspaces=false, columns=fullflexible,
+  literate={≈}{{$\approx$}}1 {→}{{$\rightarrow$}}1 {·}{{$\cdot$}}1 {á}{{\'a}}1 {é}{{\'e}}1 {í}{{\'i}}1 {ó}{{\'o}}1 {ú}{{\'u}}1 {ñ}{{\~n}}1}
+\newcommand{\pasa}{\textcolor{verde}{\textbf{PASA}}}
+\newcommand{\pend}{\textcolor{naranja}{\textbf{PENDIENTE}}}
+\newcommand{\nov}{\textcolor{gris}{\textbf{NO VERIF.}}}
+\hypersetup{pdftitle={Informe técnico: Redsiliente - verificación}, pdfsubject={ESP32 + STM32L072}}

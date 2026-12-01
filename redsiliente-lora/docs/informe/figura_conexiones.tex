@@ -1,0 +1,35 @@
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+  disp/.style={base, rectangle, rounded corners=1.5pt, fill=white, text width=21mm, minimum height=9mm},
+  mcu/.style={base, rectangle, rounded corners=2pt, fill=azulclaro, text width=25mm, minimum height=15mm, font=\scriptsize\bfseries},
+  enl/.style={draw=tinta, line width=0.6pt, <->},
+  et2/.style={et, font=\tiny, align=center, fill=white, inner sep=1pt}]
+  % Nodo (columna izquierda)
+  \node[mcu] (esp) at (0,0) {ESP32\\\mdseries LILYGO T3 v1.6.1\\(nodo, x2)};
+  \node[disp] (tec)  at (-4.0, 1.9) {Teclado 4x4};
+  \node[disp] (oled) at (-4.0, 0)   {OLED SSD1306};
+  \node[disp] (bat)  at (-4.2,-1.9) {Batería LiPo\\divisor 100k/100k};
+  \node[disp] (usb0) at (0,-2.6)    {PC (carga y monitor)};
+  \draw[enl] (tec)  -- node[et2]{GPIO matriz, 8 hilos} (esp);
+  \draw[enl] (oled) -- node[et2]{I2C 0x3C} (esp);
+  \draw[->, draw=tinta, line width=0.6pt] (bat) -- node[et2]{ADC IO35} (esp);
+  \draw[enl] (esp) -- node[et2]{UART0 USB 115200} (usb0);
+  \node[disp] (sx1) at (4.1,0) {SX1276\\(radio del nodo)};
+  \draw[enl] (esp) -- node[et2, above=1pt]{SPI 2 MHz} node[et2, below=1pt]{DIO0 / DIO1} (sx1);
+  % Gateway (columna derecha)
+  \node[disp] (sx2) at (8.3,0) {SX1276\\(módulo Murata)};
+  \draw[enl, dashed, azul] (sx1) -- node[et2, text=azul]{LoRa 915 MHz\\semidúplex} (sx2);
+  \node[mcu] (stm) at (8.3,-2.6) {STM32L072\\\mdseries B-L072Z-LRWAN1\\(gateway)};
+  \draw[enl] (sx2) -- node[et2]{SPI1 interno, EXTI DIO0} (stm);
+  \node[disp] (stl) at (4.1,-2.6) {ST-LINK V2-1\\(VCP + SWD)};
+  \draw[enl] (stm) -- node[et2]{LPUART1\\115200 8N1} (stl);
+  \node[disp] (pc) at (4.1,-4.6) {PC del PMU\\backend / tablero};
+  \draw[enl] (stl) -- node[et2]{USB (CN7)} (pc);
+  \node[disp] (led) at (8.3,-4.6) {LEDs, botón B1,\\PWM, MCO};
+  \draw[enl] (stm) -- node[et2]{GPIO / TIM3 / RCC} (led);
+\end{tikzpicture}
+\caption{Conexiones del sistema y su tipo. La línea punteada es el único enlace inalámbrico;
+el resto es cableado externo (teclado, USB) o interno a la placa o al módulo.}
+\label{fig:conexiones}
+\end{figure}

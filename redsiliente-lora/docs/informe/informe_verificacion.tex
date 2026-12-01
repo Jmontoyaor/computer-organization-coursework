@@ -1,0 +1,40 @@
+% =====================================================================
+%  Informe técnico: Redsiliente --- verificación de firmware y comunicación
+%  El cuerpo (cuerpo.tex) se genera desde ../informe_verificacion.md:
+%      python3 md_a_tex.py && tectonic informe_verificacion.tex
+% =====================================================================
+\input{preambulo}
+
+\begin{document}
+
+\begin{center}
+  {\sffamily\bfseries\LARGE\color{azul} Informe técnico: Redsiliente\par}
+  \vspace{5pt}
+  {\sffamily\large Verificación de los firmwares ESP32 y STM32, comunicación gateway--UART\\
+   y matriz de verificación\par}
+  \vspace{7pt}
+  \ifx\autor\empty\else{\autor\par}\vspace{2pt}\fi
+  {\small\color{gris}Estructuras Computacionales --- proyecto final\par}
+\end{center}
+\vspace{4pt}
+
+\begin{table}[H]
+  \centering\small
+  \caption{Datos generales del proyecto.}
+  \begin{tabularx}{\textwidth}{@{}P{3.1cm} L@{}}
+    \toprule
+    Dato & Valor \\
+    \midrule
+    Sistema      & Red LoRa P2P (915 MHz) de reporte de daños: 2 nodos + 1 gateway + PC del PMU \\
+    Nodo         & LILYGO TTGO LoRa32 T3 v1.6.1: ESP32 + SX1276, teclado 4x4, OLED \\
+    Gateway      & ST B-L072Z-LRWAN1: STM32L072CZ + SX1276 (módulo Murata CMWX1ZZABZ) \\
+    Enlace al PC & LPUART1 $\rightarrow$ ST-LINK (VCP) $\rightarrow$ USB, 115200 8N1 \\
+    Lenguaje     & C11 (lógica y protocolo) + C++ Arduino (acceso al hardware) \\
+    Pruebas      & gcc, PlatformIO, Renode 1.17.1, Python 3 (biblioteca estándar) \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\input{cuerpo}
+
+\end{document}
