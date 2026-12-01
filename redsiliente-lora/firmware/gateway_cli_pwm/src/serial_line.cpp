@@ -1,5 +1,6 @@
 // =============================================================================
-//  serial_line.cpp - Ensamblado de lineas con eco y borrado
+//  serial_line.cpp - Lectura de la UART y eco; las lineas se arman en
+//  line_buffer.c
 // =============================================================================
 #include "serial_line.h"
 #include <Arduino.h>
@@ -8,56 +9,35 @@
 
 namespace {
 
-constexpr char ASCII_BACKSPACE = 0x08;
-constexpr char ASCII_DELETE = 0x7F;
 constexpr size_t PRINTF_BUFFER = 160;
 
-char   g_line[SERIAL_LINE_MAX + 1];
-size_t g_length = 0;
-bool   g_overflowed = false;  // se descarta hasta el siguiente terminador
-bool   g_last_was_cr = false;
+LineBuffer g_buffer;
 
 }  // namespace
 
 void serial_init(uint32_t baud) {
+    line_buffer_init(&g_buffer);
     Serial.begin(baud);  // STM32duino: Serial = USART2, 8N1
 }
 
 SerialLineResult serial_task(const char** line) {
     while (Serial.available() > 0) {
         const char c = static_cast<char>(Serial.read());
+        LineEcho echo;
+        const LineBufferResult result = line_buffer_feed(&g_buffer, c, &echo);
 
-        if (c == '\n' && g_last_was_cr) {  // el '\n' de un "\r\n" ya se proceso
-            g_last_was_cr = false;
-            continue;
+        // Eco: el monitor no muestra lo que se teclea.
+        switch (echo) {
+            case LINE_ECHO_CHAR:      Serial.write(c); break;
+            case LINE_ECHO_BACKSPACE: Serial.print("\b \b"); break;
+            case LINE_ECHO_NEWLINE:   Serial.print("\r\n"); break;
+            case LINE_ECHO_NONE:      break;
         }
-        g_last_was_cr = (c == '\r');
-
-        if (c == '\r' || c == '\n') {
-            Serial.print("\r\n");
-            const bool overflowed = g_overflowed;
-            g_line[g_length] = '\0';
-            g_length = 0;
-            g_overflowed = false;
-            if (overflowed) return SERIAL_LINE_OVERFLOW;
-            *line = g_line;
+        if (result == LINE_BUFFER_OVERFLOW) return SERIAL_LINE_OVERFLOW;
+        if (result == LINE_BUFFER_READY) {
+            *line = line_buffer_text(&g_buffer);
             return SERIAL_LINE_READY;
         }
-        if (c == ASCII_BACKSPACE || c == ASCII_DELETE) {
-            if (g_length > 0) {
-                g_length--;
-                Serial.print("\b \b");
-            }
-            continue;
-        }
-        if (c < 0x20 || c > 0x7E) continue;  // ignora control y no ASCII
-
-        if (g_length >= SERIAL_LINE_MAX) {
-            g_overflowed = true;  // no se escribe fuera del buffer
-            continue;
-        }
-        g_line[g_length++] = c;
-        Serial.write(c);  // eco: el monitor no muestra lo que se teclea
     }
     return SERIAL_LINE_NONE;
 }

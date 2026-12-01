@@ -1,28 +1,25 @@
 // =============================================================================
-//  application.cpp - Logica de brillo; el PWM solo recibe duties
+//  application.c - Logica de brillo; el PWM solo recibe duties
 // =============================================================================
 #include "application.h"
+#include <stddef.h>
 #include "pwm.h"
 
-namespace {
+#define FADE_STEP_MS UINT32_C(20)  // 100 pasos de subida + 100 de bajada = 4 s por ciclo
 
-constexpr uint32_t FADE_STEP_MS = 20;  // 100 pasos de subida + 100 de bajada = 4 s por ciclo
+static AppMode         g_mode = APP_MODE_LEVEL;
+static BrightnessCurve g_curve = CURVE_GAMMA;
+static uint8_t         g_level_index = 0;
+static uint32_t        g_brightness_percent = 0;
+static uint32_t        g_last_fade_step_ms = 0;
+static int32_t         g_fade_direction = 1;
 
-AppMode         g_mode = APP_MODE_LEVEL;
-BrightnessCurve g_curve = CURVE_GAMMA;
-uint8_t         g_level_index = 0;
-uint32_t        g_brightness_percent = 0;
-uint32_t        g_last_fade_step_ms = 0;
-int32_t         g_fade_direction = 1;
-
-void apply_brightness(uint32_t brightness_percent) {
+static void apply_brightness(uint32_t brightness_percent) {
     g_brightness_percent = brightness_percent;
     pwm_set_duty_permille(brightness_to_duty_permille(brightness_percent, g_curve));
 }
 
-}  // namespace
-
-void application_init() {
+void application_init(void) {
     g_mode = APP_MODE_LEVEL;
     g_level_index = 0;
     apply_brightness(BRIGHTNESS_LEVELS[g_level_index]);
@@ -32,7 +29,7 @@ void application_task(uint32_t now_ms) {
     if (g_mode != APP_MODE_FADE || now_ms - g_last_fade_step_ms < FADE_STEP_MS) return;
     g_last_fade_step_ms = now_ms;
 
-    int32_t next = static_cast<int32_t>(g_brightness_percent) + g_fade_direction;
+    int32_t next = (int32_t)g_brightness_percent + g_fade_direction;
     if (next >= 100) {
         next = 100;
         g_fade_direction = -1;
@@ -40,13 +37,13 @@ void application_task(uint32_t now_ms) {
         next = 0;
         g_fade_direction = 1;
     }
-    apply_brightness(static_cast<uint32_t>(next));
+    apply_brightness((uint32_t)next);
 }
 
-void application_on_button_press() {
+void application_on_button_press(void) {
     // Desde MANUAL o FADE, la primera pulsacion vuelve a los niveles en 0 %.
     if (g_mode == APP_MODE_LEVEL) {
-        g_level_index = (g_level_index + 1) % BRIGHTNESS_LEVEL_COUNT;
+        g_level_index = (uint8_t)((g_level_index + 1) % BRIGHTNESS_LEVEL_COUNT);
     } else {
         g_mode = APP_MODE_LEVEL;
         g_level_index = 0;
@@ -85,7 +82,7 @@ void application_start_fade(BrightnessCurve curve) {
 }
 
 void application_get_status(AppStatus* out) {
-    if (out == nullptr) return;
+    if (out == NULL) return;
     out->mode = g_mode;
     out->curve = g_curve;
     out->brightness_percent = g_brightness_percent;

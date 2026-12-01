@@ -5,18 +5,12 @@
 //  PRESSED --nivel inactivo--> DEBOUNCE_RELEASE --estable 20 ms--> RELEASED
 //  Si el nivel vuelve atras durante el antirrebote, se regresa al estado previo
 //  sin generar evento: eso es un rebote.
+//  La maquina de estados esta en button_fsm.c (C puro, probada en el PC); este
+//  modulo lee el pin y decide que nivel significa "pulsado".
 // =============================================================================
 #pragma once
 #include <stdint.h>
-
-enum ButtonState : uint8_t {
-    BUTTON_RELEASED,
-    BUTTON_DEBOUNCE_PRESS,
-    BUTTON_PRESSED,
-    BUTTON_DEBOUNCE_RELEASE,
-};
-
-constexpr uint32_t BUTTON_DEBOUNCE_MS = 20;
+#include "button_fsm.h"
 
 // Configura el pin y toma como nivel de reposo el que tiene al arrancar
 // (se supone que nadie pulsa el boton durante el reset).
@@ -34,4 +28,3 @@ struct ButtonStatus {
     uint32_t rejected_bounces; // cambios descartados por el antirrebote
 };
 void button_get_status(ButtonStatus* out);
-const char* button_state_name(ButtonState state);
