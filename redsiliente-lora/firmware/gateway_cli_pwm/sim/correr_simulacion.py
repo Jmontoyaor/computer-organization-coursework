@@ -2,10 +2,14 @@
 
 Uso:
     python correr_simulacion.py --renode C:/ruta/renode_1.17.1-portable/renode.exe
+    python correr_simulacion.py --renode ~/.local/opt/renode_1.17.1-portable/renode  # Linux
     python correr_simulacion.py --solo-analizar      # reanaliza resultados/ sin emular
 
 Requisitos: haber compilado con "pio run" (usa .pio/build/lrwan1_cli/firmware.elf),
-Renode 1.17.1 y matplotlib para la figura.
+Renode 1.17.1 y matplotlib para la figura (sin matplotlib se conserva la anterior).
+
+Al terminar llama a verificar_simulacion.py, que compara cada caso con lo esperado y
+escribe resultados/veredicto.md; el codigo de salida es el suyo (0 = todo pasa).
 
 Plataforma: Renode modela el STM32L072 con los timers a 10 MHz fijos (atributo del
 constructor, que no se puede cambiar despues: "timer3 Frequency" solo cambia el contador
@@ -15,11 +19,12 @@ partir de platforms/cpus/stm32l071.repl + stm32l072.repl de Renode cambiando sol
 "frequency: 10000000" -> "frequency: 32000000" en los timers.
 
 Salidas en resultados/:
-    uart.txt        lo que el firmware escribio por LPUART1 (la "terminal")
+    uart.txt        lo que el firmware escribio por LPUART1 (la "terminal"), con LF
     eventos.csv     flancos de PB5 con tiempo virtual y marcas de cada caso
     renode.log      log de Renode (avisos del modelo)
     mediciones.md   tablas de periodo y tiempos medidos
     pwm_simulado.png  forma de onda de PB5 en los casos 4 y 6
+    veredicto.md    PASA / FALLA por caso (verificar_simulacion.py)
 """
 import argparse
 import csv
@@ -65,13 +70,16 @@ def correr_renode(renode: Path) -> None:
         timeout=900)
     log = re.sub(r"\x1b\[[0-9;]*m", "", proc.stdout + proc.stderr)
     (RES / "renode.log").write_text(log, encoding="utf-8")
+    uart = RES / "uart.txt"
+    if uart.exists():  # el firmware termina las lineas con CRLF; se guarda con LF
+        uart.write_bytes(uart.read_bytes().replace(b"\r\n", b"\n"))
     if not (RES / "eventos.csv").exists():
         sys.exit("Renode no genero eventos.csv; revisar resultados/renode.log")
 
 
-def leer_eventos():
+def leer_eventos(carpeta=None):
     marcas, flancos = [], []
-    with open(RES / "eventos.csv", encoding="utf-8") as f:
+    with open((carpeta or RES) / "eventos.csv", encoding="utf-8") as f:
         for fila in csv.DictReader(f):
             t = float(fila["t_s"])
             if fila["tipo"] == "marca":
@@ -107,7 +115,7 @@ def analizar() -> str:
     marcas, flancos = leer_eventos()
     filas = []
     for i, (t0, nombre) in enumerate(marcas):
-        if nombre in ("fin", "cambio_de_curva", "preparar_boton"):
+        if nombre in ("fin", "cambio_de_curva", "preparar_boton", "fin_simulacion"):
             continue
         t1 = marcas[i + 1][0] if i + 1 < len(marcas) else t0 + 0.02
         filas.append((nombre, medir(flancos, t0, t1)))
@@ -136,7 +144,7 @@ def figura(marcas, flancos):
         matplotlib.use("Agg")
         import matplotlib.pyplot as plt
     except ImportError:
-        print("matplotlib no instalado: se omite la figura")
+        print("matplotlib no instalado: se omite la figura (se conserva la pwm_simulado.png anterior)")
         return
     t_marca = dict((n, t) for t, n in marcas)
     casos = [("caso4_set_duty_50", "set frequency 500 + set duty 50"),
@@ -178,6 +186,9 @@ def main():
             sys.exit("Indicar --renode <ruta a renode.exe> (o la variable RENODE)")
         correr_renode(Path(args.renode))
     print(analizar())
+    sys.dont_write_bytecode = True  # sin __pycache__ dentro de sim/
+    import verificar_simulacion  # aqui y no arriba: ese modulo importa este
+    sys.exit(verificar_simulacion.verificar(RES))
 
 
 if __name__ == "__main__":

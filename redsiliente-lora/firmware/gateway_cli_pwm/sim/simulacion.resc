@@ -133,10 +133,13 @@ lpuart1 WriteLine "radio"
 emulation RunFor "0.05"
 lpuart1 WriteLine "adc"
 emulation RunFor "0.02"
+# pwm off: PB5 debe quedar en 0 sin flancos hasta fin_simulacion
+sonda_marcar "pwm_off"
 lpuart1 WriteLine "pwm off"
 emulation RunFor "0.005"
 lpuart1 WriteLine "status"
 emulation RunFor "0.02"
 
+sonda_marcar "fin_simulacion"
 sonda_guardar @{SIM}/resultados/eventos.csv
 quit

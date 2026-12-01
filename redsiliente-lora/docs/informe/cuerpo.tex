@@ -1,0 +1,338 @@
+\begin{center}\fcolorbox{borde}{azulclaro}{\parbox{0.92\textwidth}{\small Todos los resultados de este documento se obtuvieron ejecutando las pruebas en el PC de desarrollo (Ubuntu, gcc 13, Python 3.12, PlatformIO, Renode 1.17.1). Lo que necesita las placas y el analizador lógico queda marcado \textbf{PENDIENTE (hardware)}.}}\end{center}
+
+\section{Resumen}
+
+Redsiliente es una red de reporte de daños para emergencias sin señal celular: dos \textbf{nodos ESP32} (LILYGO T3 v1.6.1) envían reportes por \textbf{LoRa P2P a 915 MHz} a un \textbf{gateway STM32L072} (B-L072Z-LRWAN1), que los reenvía por \textbf{UART (LPUART1 $\rightarrow$ ST-LINK $\rightarrow$ USB)} al PC del PMU. En esta rama se agregó:
+
+{\footnotesize\setlength{\tabcolsep}{3.5pt}
+\begin{xltabular}{\textwidth}{@{}LLL@{}}
+\toprule
+\textbf{Aporte} & \textbf{Dónde} & \textbf{Resultado} \\
+\midrule\endhead
+Lógica del firmware STM32 pasada a \textbf{C} con pruebas en el PC & \texttt{firmware/\allowbreak{}gateway\_\allowbreak{}cli\_\allowbreak{}pwm/\allowbreak{}src/\allowbreak{}*.\allowbreak{}c}, \texttt{test/\allowbreak{}host/\allowbreak{}} & 54 pruebas, 439 verificaciones, 0 fallas \\
+\textbf{Librería del protocolo en C} (trama, HMAC-SHA256, ACK, línea UART) con pruebas & \texttt{protocolo/\allowbreak{}} & 6570 de 6570 verificaciones \\
+Prueba de la \textbf{comunicación UART} por pseudo-terminal a 115200 8N1 & \texttt{protocolo/\allowbreak{}tests/\allowbreak{}test\_\allowbreak{}uart\_\allowbreak{}pty.\allowbreak{}c} & 174 de 174 \\
+Diferencial contra el firmware original (privado, local) & no versionado & 16 000 de 16 000 iguales \\
+\textbf{Veredicto automático} de la simulación en Renode & \texttt{firmware/\allowbreak{}gateway\_\allowbreak{}cli\_\allowbreak{}pwm/\allowbreak{}sim/\allowbreak{}verificar\_\allowbreak{}simulacion.\allowbreak{}py} & PASA 12 / 12 casos verificables \\
+Compilación de los 3 firmwares sin advertencias & PlatformIO & OK (tamaños en la sec. 4) \\
+Este informe (md + PDF) & \texttt{docs/\allowbreak{}} & --- \\
+\bottomrule
+\end{xltabular}}
+
+
+\section{Análisis del repositorio}
+
+{\footnotesize\setlength{\tabcolsep}{3.5pt}
+\begin{xltabular}{\textwidth}{@{}LLL@{}}
+\toprule
+\textbf{Parte} & \textbf{Qué es} & \textbf{Estado antes de esta rama} \\
+\midrule\endhead
+\texttt{README.\allowbreak{}md} & Documento del proyecto: conexión, bloques, máquina de estados, pines, SX1276, periféricos, librerías, materiales, depuración, guía STM32 & Completo; capturas de Logic 2 pendientes \\
+\texttt{firmware/\allowbreak{}gateway\_\allowbreak{}cli\_\allowbreak{}pwm/\allowbreak{}} & Firmware de la guía \emph{"STM32, PWM, CLI y código limpio"} sobre la placa del gateway: reloj 32 MHz, PWM en TIM3\_CH2, fade gamma, botón con antirrebote, CLI por LPUART1, ADC, SPI al SX1276 & Arduino \textbf{C++}, sin pruebas automáticas \\
+\texttt{firmware/\allowbreak{}gateway\_\allowbreak{}cli\_\allowbreak{}pwm/\allowbreak{}sim/\allowbreak{}} & Simulación en Renode (STM32L072 emulado) con sonda en PB5 & Registraba salidas, \textbf{sin criterio de pasa / falla} \\
+\texttt{img/\allowbreak{}}, \texttt{tools/\allowbreak{}generar\_\allowbreak{}figuras.\allowbreak{}py} & Figuras y cálculo de tiempo en aire / PSC-ARR & Completo \\
+Firmware del nodo ESP32 y del receptor LoRa & \texttt{OMANROQUI/\allowbreak{}Redsiliente} (\textbf{privado}): \texttt{firmware/\allowbreak{}node\_\allowbreak{}reporter}, \texttt{firmware/\allowbreak{}gateway\_\allowbreak{}receiver} & Solo referenciados; no están en este repo público \\
+\bottomrule
+\end{xltabular}}
+
+
+Commits de esta rama (\texttt{feat/\allowbreak{}redsiliente-verificacion}):
+
+{\footnotesize\setlength{\tabcolsep}{3.5pt}
+\begin{xltabular}{\textwidth}{@{}LL@{}}
+\toprule
+\textbf{Commit} & \textbf{Contenido} \\
+\midrule\endhead
+\texttt{4c18dab} & \texttt{refactor(gateway\_\allowbreak{}cli\_\allowbreak{}pwm)}: lógica independiente del hardware a módulos C + pruebas en el PC \\
+\texttt{78c6226} & \texttt{feat(protocolo)}: librería C del protocolo y sus pruebas (unitarias, pty, cruce con Python) \\
+\texttt{2624ea0} & \texttt{test(gateway\_\allowbreak{}cli\_\allowbreak{}pwm)}: veredicto automático de la simulación en Renode \\
+(este) & \texttt{docs}: métricas, informe md + PDF \\
+\bottomrule
+\end{xltabular}}
+
+
+\section{Contraste con lo pedido}
+
+{\footnotesize\setlength{\tabcolsep}{3.5pt}
+\begin{xltabular}{\textwidth}{@{}LLLL@{}}
+\toprule
+\textbf{Punto pedido} & \textbf{Qué había en el repo} & \textbf{Qué se agregó} & \textbf{Estado} \\
+\midrule\endhead
+Firmware -- 2 (ESP32, STM32): periféricos \#, líneas \#, entradas \# & Tablas de pines y periféricos sin conteos; el ESP32 fuera del repo & Conteos por firmware: periféricos, líneas de código y líneas de señal, entradas y salidas (sec. 4); script \texttt{tools/\allowbreak{}metricas\_\allowbreak{}firmware.\allowbreak{}py} & Cumplido \\
+Tipo de test de firmware & Simulación sin veredicto; pruebas de campo históricas & Clasificación de 8 tipos y cuáles se aplicaron (sec. 8) & Cumplido \\
+Comunicación gateway -- UART & Formato descrito en el README & Contrato completo, librería C y prueba por pseudo-terminal 115200 8N1 (sec. 6) & Cumplido (falta captura real en Logic 2) \\
+Proyecto $\rightarrow$ C & Todo en C++/Arduino & Lógica de \texttt{gateway\_\allowbreak{}cli\_\allowbreak{}pwm} y protocolo en C11 con enlace C (sec. 7) & Cumplido \\
+Matriz de verificación (al final) con Test $\rightarrow$ Software y Test $\rightarrow$ Firmware & No existía & Sec. 12 & Cumplido \\
+Conexiones / tipo de conexiones & Diagrama y tablas de pines & Tabla de cada enlace con su tipo (sec. 5) & Cumplido \\
+Documento & README & Este informe en md y PDF & Cumplido \\
+\bottomrule
+\end{xltabular}}
+
+
+\section{Los dos firmwares: periféricos, líneas y entradas}
+
+\textbf{Cómo se interpretó "Líneas".} Se dan las dos lecturas: \textbf{líneas de código} (contadas con \texttt{tools/\allowbreak{}metricas\_\allowbreak{}firmware.\allowbreak{}py}: sin líneas en blanco ni de solo comentario) y \textbf{líneas de señal} (pines del microcontrolador usados). Las entradas y salidas se cuentan sobre las líneas de señal; un pin bidireccional (I2C SDA, SWDIO) se cuenta aparte.
+
+\subsection{Nodo --- ESP32 (\texttt{node\_\allowbreak{}reporter}, LILYGO T3 v1.6.1)}
+
+{\footnotesize\setlength{\tabcolsep}{3.5pt}
+\begin{xltabular}{\textwidth}{@{}LLL@{}}
+\toprule
+\textbf{Concepto} & \textbf{Cantidad} & \textbf{Detalle} \\
+\midrule\endhead
+Periféricos internos del MCU & \textbf{6} & VSPI, I2C, UART0, GPIO, ADC1 (canal 7), NVS (flash) \\
+Dispositivos externos & 3 & SX1276 (radio), OLED SSD1306, teclado 4x4 \\
+Líneas de código & \textbf{417} (516 totales) & 2 archivos \texttt{.\allowbreak{}cpp} (\texttt{main.\allowbreak{}cpp} + \texttt{tools/\allowbreak{}keytest.\allowbreak{}cpp}) \\
+Líneas de señal & \textbf{20} & 4 SPI + RESET + DIO0 + DIO1 + 2 I2C + ADC + 8 teclado + 2 UART0 \\
+Entradas & \textbf{9} & IO19 MISO, IO26 DIO0, IO33 DIO1, IO35 ADC batería, IO14 / IO12 / IO13 / IO15 filas, IO3 RX \\
+Salidas & \textbf{10} & IO5 SCK, IO27 MOSI, IO18 NSS, IO23 RESET, IO22 SCL, IO2 / IO0 / IO4 / IO25 columnas, IO1 TX \\
+Bidireccionales & 1 & IO21 SDA \\
+Compilación (PlatformIO, \texttt{nodo\_\allowbreak{}01}) & RAM 25 332 B (7,7 \%), Flash 364 470 B (27,8 \%) & 0 advertencias; también \texttt{nodo\_\allowbreak{}02}, \texttt{test\_\allowbreak{}rx}, \texttt{keytest} \\
+\bottomrule
+\end{xltabular}}
+
+
+Derivación: 9 + 10 + 1 = 20 líneas de señal (tabla "Nodo (ESP32)" de la sec. 4 del README).
+
+\subsection{Gateway --- STM32L072 (\texttt{gateway\_\allowbreak{}receiver}, B-L072Z-LRWAN1)}
+
+{\footnotesize\setlength{\tabcolsep}{3.5pt}
+\begin{xltabular}{\textwidth}{@{}LLL@{}}
+\toprule
+\textbf{Concepto} & \textbf{Cantidad} & \textbf{Detalle} \\
+\midrule\endhead
+Periféricos internos del MCU & \textbf{5} & SPI1, LPUART1, GPIO, EXTI, SWD (depuración) \\
+Dispositivos externos / del módulo & 4 & SX1276, TCXO 32 MHz, conmutador de antena, LEDs LD1 / LD3 / LD4 \\
+Líneas de código & \textbf{771} (1114 totales) & 12 archivos (\texttt{.\allowbreak{}cpp} 604, \texttt{.\allowbreak{}h} 167) \\
+Líneas de señal & \textbf{18} & 3 SPI1 + NSS + RESET + DIO0 + DIO1 + TCXO + 3 antena + 2 LPUART1 + 3 LEDs + 2 SWD \\
+Entradas & \textbf{4} & PA6 MISO, PB4 DIO0 (EXTI), PB1 DIO1, PA3 RX \\
+Salidas & \textbf{12} & PA7 MOSI, PB3 SCK, PA15 NSS, PC0 RESET, PA12 TCXO, PA1 / PC1 / PC2 antena, PA2 TX, PB5 / PB6 / PB7 LEDs \\
+Depuración & 2 & PA13 SWDIO (bidireccional), PA14 SWCLK \\
+Compilación & RAM 4004 B (19,6 \%), Flash 60 668 B (30,9 \%) & 0 advertencias \\
+\bottomrule
+\end{xltabular}}
+
+
+Derivación: 4 + 12 + 2 = 18 (PA5/LD2 no se usa: comparte pin con DIO4).
+
+\subsection{Firmware de la guía --- STM32L072 (\texttt{gateway\_\allowbreak{}cli\_\allowbreak{}pwm}, misma placa)}
+
+{\footnotesize\setlength{\tabcolsep}{3.5pt}
+\begin{xltabular}{\textwidth}{@{}LLL@{}}
+\toprule
+\textbf{Concepto} & \textbf{Cantidad} & \textbf{Detalle} \\
+\midrule\endhead
+Periféricos internos del MCU & \textbf{6} & RCC (+MCO), TIM3 (PWM), GPIO, LPUART1, ADC1, SPI1 \\
+Líneas de código & \textbf{1248} (1751 totales) & 30 archivos: \texttt{.\allowbreak{}c} 277, \texttt{.\allowbreak{}cpp} 685, \texttt{.\allowbreak{}h} 286 \\
+Líneas de señal & \textbf{11} & PB5 PWM, PB2 botón, PA8 MCO, PA2 / PA3 UART, PB3 / PA6 / PA7 SPI1, PA15 NSS, PC0 RESET, PA12 TCXO \\
+Entradas & \textbf{3} (+2 internas) & PB2 botón, PA3 RX, PA6 MISO; ADC: VREFINT y sensor de temperatura (sin pin) \\
+Salidas & \textbf{8} & PB5, PA8, PA2, PB3, PA7, PA15, PC0, PA12 \\
+Compilación & RAM 2036 B (9,9 \%), Flash 46 168 B (23,5 \%) & 0 advertencias (antes del paso a C: 46 052 B) \\
+\bottomrule
+\end{xltabular}}
+
+
+La librería \texttt{protocolo/\allowbreak{}} (C, independiente de placa) suma \textbf{940} líneas de código (\texttt{.\allowbreak{}c} 737, \texttt{.\allowbreak{}h} 203).
+
+\section{Conexiones y tipo de conexiones}
+\input{figura_conexiones}
+
+{\scriptsize\setlength{\tabcolsep}{3.5pt}
+\begin{xltabular}{\textwidth}{@{}LLLLLLL@{}}
+\toprule
+\textbf{Enlace} & \textbf{Extremos} & \textbf{Tipo} & \textbf{Sincronía / dúplex} & \textbf{Topología} & \textbf{Medio} & \textbf{Velocidad / nivel} \\
+\midrule\endhead
+Teclado 4x4 & ESP32 IO14 / 12 / 13 / 15 (filas, entrada pull-up) $\leftrightarrow$ IO2 / 0 / 4 / 25 (columnas, salida) & Paralelo, matriz por barrido & --- (sondeo, antirrebote 30 ms) & Matriz 4x4 & Cable dupont externo (8 hilos) & 3,3 V CMOS \\
+SPI nodo & ESP32 VSPI $\leftrightarrow$ SX1276 & Serie & Síncrono, full dúplex & Punto a punto (maestro--esclavo, NSS) & Pistas de la PCB & 2 MHz, modo 0, 3,3 V \\
+I2C & ESP32 IO21 / IO22 $\leftrightarrow$ OLED SSD1306 (0x3C) & Serie & Síncrono, semidúplex & Bus de 2 hilos con direcciones & PCB & 400 kHz típ., drenador abierto \\
+ADC batería & Divisor 100k / 100k $\rightarrow$ IO35 & Analógico & --- & Punto a punto & PCB & 12 bits, 0--3,3 V ($\times$2) \\
+UART0 & ESP32 IO1 / IO3 $\leftrightarrow$ puente USB $\leftrightarrow$ PC & Serie & Asíncrono, full dúplex & Punto a punto & PCB + cable USB & 115200 8N1 \\
+DIO0 / DIO1 & SX1276 $\rightarrow$ ESP32 IO26 / IO33 / STM32 PB4 / PB1 & Digital discreta & Interrupción (EXTI en el gateway) / sondeo (nodo) & Punto a punto & PCB / interno al módulo & Flanco de subida \\
+Radio LoRa & SX1276 nodo $\leftrightarrow$ SX1276 gateway & RF, serie & Asíncrono por paquetes, \textbf{semidúplex} & Estrella (nodos $\rightarrow$ gateway) & Inalámbrico 915 MHz & SF7, BW 125 kHz, CR 4 / 5 $\approx$ 5,5 kbit / s \\
+SPI1 gateway & STM32 PA7 / PA6 / PB3 + PA15 $\leftrightarrow$ SX1276 & Serie & Síncrono, full dúplex & Punto a punto & Interno al módulo Murata & 2 MHz, modo 0 \\
+TCXO / antena & STM32 PA12, PA1, PC1, PC2 $\rightarrow$ TCXO y conmutador RF & Digital de control & --- & Punto a punto & Interno al módulo & 3,3 V \\
+\textbf{LPUART1 (gateway $\rightarrow$ PC)} & STM32 PA2 / PA3 $\leftrightarrow$ ST-LINK V2-1 (VCP) $\leftrightarrow$ USB $\leftrightarrow$ PC & Serie & \textbf{Asíncrono, full dúplex} & Punto a punto & PCB + cable micro-USB (CN7) & \textbf{115200 8N1}, BRR = 71111 \\
+SWD & ST-LINK $\leftrightarrow$ STM32 PA13 / PA14 & Serie & Síncrono, semidúplex (SWDIO) & Punto a punto & PCB & Depuración / programación \\
+LEDs & STM32 PB5 / PB6 / PB7 $\rightarrow$ LD1 / LD3 / LD4 & Digital & Salida temporizada & Punto a punto & PCB & 3,3 V \\
+PWM & TIM3\_CH2 $\rightarrow$ PB5 (LD1) & Digital, ancho de pulso & Salida periódica & Punto a punto & PCB & 1 Hz--100 kHz \\
+Botón B1 & PB2 $\leftarrow$ pulsador & Digital & Entrada (sondeo + antirrebote 20 ms) & Punto a punto & PCB & 3,3 V \\
+MCO & RCC $\rightarrow$ PA8 & Reloj & Salida continua & Punto a punto & PCB $\rightarrow$ punta del analizador & SYSCLK / 16 = 2 MHz \\
+\bottomrule
+\end{xltabular}}
+
+
+\section{Comunicación gateway -- UART}
+
+\begin{itemize}
+\item \textbf{Periférico:} LPUART1 en PA2 (TX) / PA3 (RX), función alternativa AF6. En esta placa el \texttt{Serial} de STM32duino es LPUART1, no USART2 (los comentarios del firmware privado dicen USART2; ver sec. 9).
+\item \textbf{Formato:} 115200 baudios, 8 bits, sin paridad, 1 de parada. \texttt{BRR = 256$\cdot$32 MHz/\allowbreak{}115200 = 71111}.
+\item \textbf{Línea de datos:} la trama recibida por LoRa + \texttt{\textbar\allowbreak{}RSSI} + \texttt{\textbackslash{}r\textbackslash{}n}:
+\begin{lstlisting}
+NODE-02|14|2|5.0714|-75.5246|1|3920|0.48|3|60da5124|-84\r\n   (57 B ~ 4,9 ms a 115200)
+\end{lstlisting}
+Trama: \texttt{DEVICE\_\allowbreak{}ID\textbar\allowbreak{}SEQ\textbar\allowbreak{}EVENT\_\allowbreak{}CODE\textbar\allowbreak{}LAT\textbar\allowbreak{}LON\textbar\allowbreak{}GPS\_\allowbreak{}FIX\textbar\allowbreak{}BATT\_\allowbreak{}MV\textbar\allowbreak{}ACCEL\_\allowbreak{}G\textbar\allowbreak{}QTY\textbar\allowbreak{}HMAC8}; \texttt{HMAC8} = 4 primeros bytes de HMAC-SHA256 sobre los 9 primeros campos, en hex minúscula.
+\item \textbf{Diagnóstico:} líneas que empiezan con \texttt{\#} (\texttt{\# [LoRa] OK .\allowbreak{}.\allowbreak{}.\allowbreak{}}, \texttt{\# [NODO] .\allowbreak{}.\allowbreak{}.\allowbreak{} ONLINE}, \texttt{\# [ACK] .\allowbreak{}.\allowbreak{}.\allowbreak{} enviado}, \texttt{\# [FIRMA] .\allowbreak{}.\allowbreak{}.\allowbreak{} sin ACK}, \texttt{\# [RECHAZADA] .\allowbreak{}.\allowbreak{}.\allowbreak{}}); el PC las descarta.
+\item \textbf{ACK por radio:} \texttt{ACK\textbar\allowbreak{}NODE-01\textbar\allowbreak{}14\textbar\allowbreak{}1dcf7874}, solo si la firma es correcta.
+\end{itemize}
+
+\textbf{Cómo se probó} (detalle en [\texttt{protocolo/\allowbreak{}README.\allowbreak{}md}](../protocolo/README.md)):
+
+{\footnotesize\setlength{\tabcolsep}{3.5pt}
+\begin{xltabular}{\textwidth}{@{}LLL@{}}
+\toprule
+\textbf{Prueba} & \textbf{Qué hace} & \textbf{Resultado} \\
+\midrule\endhead
+\texttt{test\_\allowbreak{}uart\_\allowbreak{}pty} & Abre un pseudo-terminal, configura ambos extremos a 115200 8N1 crudo; un proceso "gateway" escribe una sesión realista en trozos de 1--200 B al ritmo de 115200; el "PC" lee, arma líneas y clasifica & 174 / 174; 1077 B y 22 líneas íntegras; detecta la desconexión \\
+\texttt{cruce\_\allowbreak{}python.\allowbreak{}py} & 6100 casos al azar contra \texttt{hashlib}/\texttt{hmac} de Python y la lógica del backend & 6100 / 6100 \\
+Diferencial local & El \texttt{MessageProcessor::process} original (compilado en el PC con g++) vs la librería C: 5000 paquetes, texto serie y ACK & 5000 / 5000 iguales \\
+\bottomrule
+\end{xltabular}}
+
+
+\section{Proyecto en C}
+
+Decisión: la lógica que no depende del hardware se escribió en \textbf{C11} con enlace C (\texttt{extern "C"} en los \texttt{.\allowbreak{}h}), y el pegamento con Arduino/HAL (HardwareTimer, \texttt{Serial}, \texttt{digitalRead}, SPI) queda en C++ porque el core STM32duino es C++. Así la misma lógica corre en el STM32 y en el PC, donde se prueba con \texttt{gcc -std=c11 -Wall -Wextra -Werror -pedantic}.
+
+{\footnotesize\setlength{\tabcolsep}{3.5pt}
+\begin{xltabular}{\textwidth}{@{}LLL@{}}
+\toprule
+\textbf{Módulo C} & \textbf{Origen} & \textbf{Qué hace} \\
+\midrule\endhead
+\texttt{pwm\_\allowbreak{}timing.\allowbreak{}c} & \texttt{pwm.\allowbreak{}cpp} & PSC / ARR / CCR mínimos para f y duty pedidos \\
+\texttt{brightness.\allowbreak{}c} & \texttt{brightness.\allowbreak{}cpp} & Curvas lineal y gamma 2.2 \\
+\texttt{button\_\allowbreak{}fsm.\allowbreak{}c} & \texttt{button.\allowbreak{}cpp} & Máquina de 4 estados con antirrebote de 20 ms \\
+\texttt{line\_\allowbreak{}buffer.\allowbreak{}c} & \texttt{serial\_\allowbreak{}line.\allowbreak{}cpp} & Armado de líneas (CR / LF / CRLF, retroceso, límite de 64) \\
+\texttt{cli\_\allowbreak{}parse.\allowbreak{}c} & \texttt{cli.\allowbreak{}cpp} & Separación en palabras y validación de números \\
+\texttt{clock\_\allowbreak{}decode.\allowbreak{}c} & \texttt{system\_\allowbreak{}clock.\allowbreak{}cpp} & Decodificación de los campos de RCC \\
+\texttt{application.\allowbreak{}c} & \texttt{application.\allowbreak{}cpp} & Modos LEVEL / MANUAL / FADE \\
+\texttt{protocolo/\allowbreak{}} (\texttt{sha256.\allowbreak{}c}, \texttt{hmac\_\allowbreak{}sha256.\allowbreak{}c}, \texttt{trama.\allowbreak{}c}, \texttt{uart\_\allowbreak{}linea.\allowbreak{}c}) & nuevo & Contrato nodo $\leftrightarrow$ gateway $\leftrightarrow$ PC \\
+\bottomrule
+\end{xltabular}}
+
+
+Comprobación de que el paso a C \textbf{no cambió el comportamiento}: el firmware compila sin advertencias y, ejecutado en Renode, la salida de la terminal (\texttt{uart.\allowbreak{}txt}) es \textbf{idéntica byte a byte} a la de antes del cambio y PB5 tiene los mismos 1172 flancos en el mismo orden (desplazados entre 0,17 y 1,77 \textmu{}s de tiempo virtual).
+
+\section{Tipos de test de firmware}
+\input{figura_tests}
+
+{\footnotesize\setlength{\tabcolsep}{3.5pt}
+\begin{xltabular}{\textwidth}{@{}LLLL@{}}
+\toprule
+\textbf{Tipo} & \textbf{Qué verifica} & \textbf{Herramienta} & \textbf{Aplicado} \\
+\midrule\endhead
+Unitario en el PC (\emph{host}) & Lógica pura: cálculos, máquinas de estado, parsers & gcc + \texttt{make} & \textbf{Sí} --- 54 + 4 suites \\
+Integración de comunicación & Enlace serie real del SO (tty) con la librería en ambos extremos & pseudo-terminal POSIX & \textbf{Sí} \\
+Cruce con referencia & Resultados contra una implementación independiente & Python \texttt{hashlib}/\texttt{hmac} & \textbf{Sí} \\
+Diferencial & La reimplementación C contra el firmware original & g++ + stubs de Arduino & \textbf{Sí} (local) \\
+Compilación / estático & Que compila para el MCU real, sin advertencias, y cabe en memoria & PlatformIO \texttt{-Wall} & \textbf{Sí} --- 3 firmwares \\
+Simulación (emulador) & El \texttt{.\allowbreak{}elf} real corriendo en un STM32L072 emulado & Renode 1.17.1 + veredicto automático & \textbf{Sí} --- 12 / 12 \\
+\emph{Hardware in the loop} & Señales en la placa: PWM, MCO, UART, SPI & Saleae Logic 2 & \textbf{Pendiente} (requiere placas) \\
+Prueba de campo & Sistema completo con las 3 placas & Placas + PC & Histórica (README sec. 9) \\
+\bottomrule
+\end{xltabular}}
+
+
+\section{Hallazgos}
+
+Al contrastar nodo, gateway, PC y documentación (evidencia en \texttt{protocolo/\allowbreak{}README.\allowbreak{}md} sec. 7):
+
+\begin{enumerate}
+\item El ejemplo de ACK \texttt{ACK\textbar\allowbreak{}NODE-01\textbar\allowbreak{}14\textbar\allowbreak{}b8905636} del README privado es incorrecto: con la llave de demo vale \texttt{1dcf7874}; \texttt{b8905636} corresponde a \texttt{SEQ = 70}.
+\item El ejemplo de latido de \texttt{GATEWAY\_\allowbreak{}SERIAL.\allowbreak{}md} tiene una firma que no corresponde (debería ser \texttt{c073449f}).
+\item Una trama con firma inválida: el gateway la \textbf{reenvía} sin ACK; la documentación dice que el backend la marca "no verificada", pero \texttt{revision.\allowbreak{}py} la \textbf{rechaza}.
+\item \texttt{HMAC8} en mayúsculas: lo aceptan el gateway y el backend, no \texttt{gateway\_\allowbreak{}monitor.\allowbreak{}py} ni el nodo.
+\item Validaciones asimétricas: el gateway no revisa LAT/LON/BATT\_MV/ACCEL\_G; el backend no revisa GPS\_FIX.
+\item \texttt{gateway\_\allowbreak{}monitor.\allowbreak{}py} usa otra expresión regular que \texttt{revision.\allowbreak{}py} (acepta 12+ campos, rechaza vacíos).
+\item El modo \texttt{test\_\allowbreak{}rx} del nodo termina en \texttt{\textbackslash{}n}; el gateway en \texttt{\textbackslash{}r\textbackslash{}n}.
+\item \texttt{SEQ} con ceros a la izquierda: el gateway lo acepta y lo devuelve en el ACK, el nodo no lo reconocería (latente).
+\item \texttt{SEQ} \textgreater{} 2\textsuperscript{3}\textsuperscript{1}$-$1 satura en \texttt{strtol} del STM32 (contador de 32 bits sin signo en el nodo).
+\item El contrato dice \textasciitilde{}65 B por trama; las reales miden 51--52 B.
+\item Los comentarios del gateway privado dicen USART2; el \texttt{Serial} real es LPUART1.
+\end{enumerate}
+
+\section{Pendientes y limitaciones}
+
+\begin{itemize}
+\item \textbf{Captura con Logic 2 sobre las placas} (PWM, MCO 2 MHz, UART, SPI del nodo): pendiente.
+\item Renode no modela el \textbf{MCO}, el \textbf{SX1276} ni los canales internos del \textbf{ADC}: casos 11--13 quedan \emph{no verificables en emulador}.
+\item \texttt{pwm\_\allowbreak{}simulado.\allowbreak{}png} es la figura anterior al paso a C (no hay \texttt{matplotlib} en el PC); las mediciones numéricas sí son nuevas.
+\item El código del nodo ESP32 y del receptor LoRa es \textbf{privado}: aquí solo hay su contrato reimplementado en C; la compilación y el diferencial contra ese código se hicieron localmente.
+\end{itemize}
+
+\section{Cómo reproducir}
+
+\begin{lstlisting}
+cd redsiliente-lora
+make -C firmware/gateway_cli_pwm/test/host                 # pruebas de la lógica STM32 en C
+make -C protocolo test                                     # protocolo, UART por pty, cruce con Python
+(cd firmware/gateway_cli_pwm && pio run)                   # compilación para el STM32L072
+python3 firmware/gateway_cli_pwm/sim/correr_simulacion.py --renode <ruta>/renode   # simulación + veredicto
+python3 tools/metricas_firmware.py firmware/gateway_cli_pwm protocolo             # líneas de código
+\end{lstlisting}
+
+\section{Matriz de verificación}
+
+Métodos: \textbf{I} inspección, \textbf{A} análisis, \textbf{D} demostración, \textbf{P} prueba.
+
+\subsection{Test $\rightarrow$ Software (lógica y comunicación, ejecutadas en el PC)}
+
+{\scriptsize\setlength{\tabcolsep}{2.2pt}
+\begin{xltabular}{\textwidth}{@{}P{0.9cm}LLLLLLL@{}}
+\toprule
+\textbf{ID} & \textbf{Requisito} & \textbf{Componente} & \textbf{Método} & \textbf{Test} & \textbf{Criterio} & \textbf{Resultado observado} & \textbf{Estado} \\
+\midrule\endhead
+SW-01 & PSC / ARR / CCR correctos de 1 Hz a 100 kHz & STM32 \texttt{pwm\_\allowbreak{}timing.\allowbreak{}c} & P & \texttt{test/\allowbreak{}host} \texttt{pwm\_\allowbreak{}timing} (8 pruebas) & Tabla sec. 5 del README del firmware & 500 Hz $\rightarrow$ 0 / 63999 / 32000; 1 Hz $\rightarrow$ 488 / 65439 / 32720; rangos rechazados & \pasa{} \\
+SW-02 & Curvas gamma 2.2 y lineal & STM32 \texttt{brightness.\allowbreak{}c} & P & \texttt{brightness} (5) & CCR 0 / 928 / 4256 / 10400 / 19584 / 32000 & Iguales & \pasa{} \\
+SW-03 & Un evento por pulsación con antirrebote 20 ms & STM32 \texttt{button\_\allowbreak{}fsm.\allowbreak{}c} & P & \texttt{button\_\allowbreak{}fsm} (9) & 8 flancos, 3 rebotes $\rightarrow$ 1 pulsación & Igual & \pasa{} \\
+SW-04 & Líneas con CR / LF / CRLF, retroceso, máx. 64 & STM32 \texttt{line\_\allowbreak{}buffer.\allowbreak{}c} & P & \texttt{line\_\allowbreak{}buffer} (8) & 64 aceptados, 65 $\rightarrow$ error y recupera & Igual & \pasa{} \\
+SW-05 & Validación de argumentos de la CLI & STM32 \texttt{cli\_\allowbreak{}parse.\allowbreak{}c} & P & \texttt{cli\_\allowbreak{}parse} (7) & Solo dígitos, máx. 9; máx. 4 palabras & Igual & \pasa{} \\
+SW-06 & Decodificación de RCC & STM32 \texttt{clock\_\allowbreak{}decode.\allowbreak{}c} & P & \texttt{clock\_\allowbreak{}decode} (6) & Divisores AHB / APB y reloj de timers & Igual & \pasa{} \\
+SW-07 & Modos LEVEL / MANUAL / FADE y ciclo 0$\rightarrow$\dots{}$\rightarrow$100$\rightarrow$0 & STM32 \texttt{application.\allowbreak{}c} & P & \texttt{application} (11) & Ciclo y fade de 4 s & Igual & \pasa{} \\
+SW-08 & Total lógica STM32 & STM32 & P & \texttt{make -C firmware/\allowbreak{}gateway\_\allowbreak{}cli\_\allowbreak{}pwm/\allowbreak{}test/\allowbreak{}host} & 0 fallas & 54 pruebas, 439 verificaciones, 0 fallas & \pasa{} \\
+SW-09 & SHA-256 según FIPS 180-4 & \texttt{protocolo/\allowbreak{}sha256.\allowbreak{}c} & P & \texttt{test\_\allowbreak{}sha256} & Vectores NIST & 29 / 29 & \pasa{} \\
+SW-10 & HMAC-SHA256 según RFC 2104 / 4231 & \texttt{protocolo/\allowbreak{}hmac\_\allowbreak{}sha256.\allowbreak{}c} & P & \texttt{test\_\allowbreak{}hmac} & RFC 4231 casos 1--4, 6, 7 & 13 / 13 & \pasa{} \\
+SW-11 & Trama de 10 campos y HMAC8 como el nodo; validación como el gateway & \texttt{protocolo/\allowbreak{}trama.\allowbreak{}c} & P & \texttt{test\_\allowbreak{}trama} & Ejemplo \texttt{.\allowbreak{}.\allowbreak{}.\allowbreak{}\textbar\allowbreak{}60da5124} byte a byte; cada rechazo con su código & 254 / 254 & \pasa{} \\
+SW-12 & ACK \texttt{ACK\textbar\allowbreak{}ID\textbar\allowbreak{}SEQ\textbar\allowbreak{}HMAC8} & \texttt{protocolo/\allowbreak{}trama.\allowbreak{}c} & P & \texttt{test\_\allowbreak{}trama} & \texttt{ACK\textbar\allowbreak{}NODE-01\textbar\allowbreak{}14} $\rightarrow$ \texttt{1dcf7874} & Igual & \pasa{} \\
+SW-13 & Línea UART \texttt{trama\textbar\allowbreak{}RSSI\textbackslash{}r\textbackslash{}n} y clasificación en el PC & \texttt{protocolo/\allowbreak{}uart\_\allowbreak{}linea.\allowbreak{}c} & P & \texttt{test\_\allowbreak{}uart\_\allowbreak{}pty} (parte unitaria) & Formato y clases de \texttt{revision.\allowbreak{}py} & Incluido en 174 / 174 & \pasa{} \\
+SW-14 & Comunicación gateway--PC a 115200 8N1 & \texttt{protocolo} + tty POSIX & P & \texttt{test\_\allowbreak{}uart\_\allowbreak{}pty} (pty) & Bytes íntegros, conteos por clase, desconexión & 1077 B, 22 líneas; 174 / 174 & \pasa{} \\
+SW-15 & Coincidencia con una referencia independiente & \texttt{protocolo} & A / P & \texttt{cruce\_\allowbreak{}python.\allowbreak{}py} & 0 diferencias & 6100 / 6100 & \pasa{} \\
+SW-16 & Equivalencia con el firmware original & \texttt{protocolo} vs firmware privado & A / P & Diferencial local (no versionado) & 0 diferencias & 16 000 / 16 000 & \pasa{} \\
+SW-17 & Total protocolo & \texttt{protocolo} & P & \texttt{make -C protocolo test} & 0 fallas & 6570 / 6570 & \pasa{} \\
+\bottomrule
+\end{xltabular}}
+
+
+\subsection{Test $\rightarrow$ Firmware (binario para el MCU, emulador y placa)}
+
+{\scriptsize\setlength{\tabcolsep}{2.2pt}
+\begin{xltabular}{\textwidth}{@{}P{0.9cm}LLLLLLL@{}}
+\toprule
+\textbf{ID} & \textbf{Requisito} & \textbf{Componente} & \textbf{Método} & \textbf{Test} & \textbf{Criterio} & \textbf{Resultado observado} & \textbf{Estado} \\
+\midrule\endhead
+FW-01 & Compila para el ESP32 sin advertencias & Nodo \texttt{node\_\allowbreak{}reporter} & P & \texttt{pio run} (4 entornos) & SUCCESS, 0 warnings & RAM 25 332 B (7,7 \%), Flash 364 470 B (27,8 \%) & \pasa{} \\
+FW-02 & Compila para el STM32L072 & Gateway \texttt{gateway\_\allowbreak{}receiver} & P & \texttt{pio run} & SUCCESS, 0 warnings & RAM 4004 B (19,6 \%), Flash 60 668 B (30,9 \%) & \pasa{} \\
+FW-03 & Compila tras el paso a C & \texttt{gateway\_\allowbreak{}cli\_\allowbreak{}pwm} & P & \texttt{pio run} & SUCCESS, 0 warnings & RAM 2036 B (9,9 \%), Flash 46 168 B (23,5 \%) & \pasa{} \\
+FW-04 & \texttt{help} lista los comandos & \texttt{gateway\_\allowbreak{}cli\_\allowbreak{}pwm} & P (Renode) & Caso 1 & 16 usos & 16 de 16 & \pasa{} \\
+FW-05 & \texttt{status} desde registros & ídem & P (Renode) & Caso 2 & 32 MHz, TIM3 CH2 & 32000000 Hz, PSC=0 ARR=31999 & \pasa{} \\
+FW-06 & \texttt{set frequency 500} & ídem & P (Renode) & Caso 3 & ARR = 63999 & Igual; salida en 0 (duty 0 \%) & \pasa{} \\
+FW-07 & 500 Hz 50 \% & ídem & P (Renode) & Caso 4 & 2 ms / 1 ms $\pm$0,1 \% & 2,0000 ms / 1000,00 \textmu{}s (50,00 \%) & \pasa{} \\
+FW-08 & 1 kHz conserva duty & ídem & P (Renode) & Caso 5 & 1 ms / 500 \textmu{}s & 999,97 \textmu{}s / 500,00 \textmu{}s & \pasa{} \\
+FW-09 & 1 kHz 25 \% & ídem & P (Renode) & Caso 6 & 250 \textmu{}s & 250,00 \textmu{}s (25,00 \%) & \pasa{} \\
+FW-10 & Comando desconocido no altera el PWM & ídem & P (Renode) & Caso 7 & Error y PWM igual & Error; 25,00 \% & \pasa{} \\
+FW-11 & Rechazo de entradas inválidas & ídem & P (Renode) & Caso 8 & Error con rango & 6 rechazadas, incl. línea \textgreater{} 64 & \pasa{} \\
+FW-12 & Botón: una pulsación & ídem & P (Renode) & Caso 9 & 1 evento con rebotes & 8 flancos, 1 pulsación, 3 rebotes; 2,90 \% & \pasa{} \\
+FW-13 & Gamma vs lineal & ídem & P (Renode) & Caso 10 & 2,90 / 13,30 / 32,50 / 61,20 \% y 20 / 40 / 60 / 80 \% & Iguales & \pasa{} \\
+FW-14 & MCO = 2 MHz & ídem & P & Caso 11 & 2,000 MHz en PA8 & Registro \texttt{SYSCLK/\allowbreak{}16 = 2000000 Hz}; Renode no genera la señal & \nov{} \\
+FW-15 & SX1276 responde por SPI & ídem & P & Caso 12 & \texttt{RegVersion = 0x12} & \texttt{0x00} (sin SX1276 en el emulador) & \nov{} \\
+FW-16 & ADC: VDDA $\approx$ 3300 mV & ídem & P & Caso 13 & VDDA $\approx$ 3300 mV & \texttt{ERROR: VREFINT reads 0} & \nov{} \\
+FW-17 & \texttt{pwm off} fuerza nivel bajo & ídem & P (Renode) & Caso "---" & 0 flancos & PB5 fijo en 0 durante 22 ms & \pasa{} \\
+FW-18 & El paso a C no cambia el comportamiento & ídem & A & \texttt{uart.\allowbreak{}txt} vs línea base & Idéntico & Idéntico byte a byte & \pasa{} \\
+FW-19 & PWM, MCO y UART medidos en la placa & \texttt{gateway\_\allowbreak{}cli\_\allowbreak{}pwm} & D & Logic 2 (README firmware sec. 10) & Periodos y 2 MHz & --- & \pend{} (hardware) \\
+FW-20 & SPI, DIO0 y UART del enlace LoRa en la placa & Nodo + gateway & D & Logic 2 (README sec. 2) & ToA $\approx$ 102,7 ms; línea $\approx$ 4,9 ms & --- & \pend{} (hardware) \\
+FW-21 & Recepción de los 2 nodos y ACK & Sistema & D & Prueba de campo (README sec. 9) & \texttt{RECIBIDO POR PMU} & Correcto (histórico, no repetido aquí) & \pasa{} (histórico) \\
+FW-22 & \texttt{SEQ} persistente y estado \texttt{NO RESPONDE} & Nodo & D & Prueba de campo (README sec. 9) & SEQ crece; OK $\rightarrow$ NO RESPONDE $\rightarrow$ OK & Correcto tras corrección (histórico) & \pasa{} (histórico) \\
+\bottomrule
+\end{xltabular}}
+
+
+\textbf{Resumen de la matriz:} 17 de 17 pruebas de software pasan; en firmware pasan 17 (2 de ellas históricas), 3 no son verificables en el emulador y 2 están pendientes de hardware.

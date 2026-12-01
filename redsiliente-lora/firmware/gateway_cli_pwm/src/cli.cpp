@@ -1,20 +1,21 @@
 // =============================================================================
 //  cli.cpp - Tabla de comandos, validacion y respuestas
+// -----------------------------------------------------------------------------
+//  La particion en palabras y la validacion de numeros, curvas y on/off estan
+//  en cli_parse.c (C puro); aqui quedan la tabla y los mensajes.
 // =============================================================================
 #include "cli.h"
-#include <stdlib.h>
 #include <string.h>
 #include "adc_monitor.h"
 #include "application.h"
 #include "button.h"
+#include "cli_parse.h"
 #include "pwm.h"
 #include "radio_probe.h"
 #include "serial_line.h"
 #include "system_clock.h"
 
 namespace {
-
-constexpr size_t CLI_MAX_ARGS = 4;
 
 struct CliCommand {
     const char* name;
@@ -24,16 +25,6 @@ struct CliCommand {
 };
 
 // ---- utilidades -------------------------------------------------------------
-
-// Entero decimal sin signo; rechaza vacio, signos, letras y desbordes.
-bool parse_uint(const char* text, uint32_t* value) {
-    if (text == nullptr || *text == '\0' || strlen(text) > 9) return false;
-    for (const char* p = text; *p; ++p) {
-        if (*p < '0' || *p > '9') return false;
-    }
-    *value = static_cast<uint32_t>(strtoul(text, nullptr, 10));
-    return true;
-}
 
 void print_permille(uint32_t permille) {
     serial_printf("%lu.%lu", static_cast<unsigned long>(permille / 10),
@@ -103,7 +94,7 @@ void cmd_duty(int, char**) {
 
 void set_frequency(const char* arg) {
     uint32_t hz;
-    if (!parse_uint(arg, &hz) || hz < PWM_MIN_FREQUENCY_HZ || hz > PWM_MAX_FREQUENCY_HZ) {
+    if (!cli_parse_uint(arg, &hz) || !pwm_frequency_in_range(hz)) {
         serial_printf("ERROR: frequency must be an integer between %lu and %lu Hz\r\n",
                       static_cast<unsigned long>(PWM_MIN_FREQUENCY_HZ),
                       static_cast<unsigned long>(PWM_MAX_FREQUENCY_HZ));
@@ -119,7 +110,7 @@ void set_frequency(const char* arg) {
 
 void set_duty(const char* arg) {
     uint32_t percent;
-    if (!parse_uint(arg, &percent) || percent > 100) {
+    if (!cli_parse_uint(arg, &percent) || percent > 100) {
         error("duty must be an integer between 0 and 100 %");
         return;
     }
@@ -130,20 +121,12 @@ void set_duty(const char* arg) {
 
 void set_brightness(const char* arg) {
     uint32_t percent;
-    if (!parse_uint(arg, &percent) || !application_set_brightness(percent)) {
+    if (!cli_parse_uint(arg, &percent) || !application_set_brightness(percent)) {
         error("brightness must be one of 0, 20, 40, 60, 80, 100");
         return;
     }
     serial_printf("OK, applied ");
     cmd_duty(0, nullptr);
-}
-
-bool parse_curve(const char* arg, BrightnessCurve* curve) {
-    if (arg == nullptr) return false;
-    if (strcmp(arg, "linear") == 0) *curve = CURVE_LINEAR;
-    else if (strcmp(arg, "gamma") == 0) *curve = CURVE_GAMMA;
-    else return false;
-    return true;
 }
 
 void cmd_set(int argc, char* argv[]) {
@@ -161,7 +144,7 @@ void cmd_set(int argc, char* argv[]) {
         set_brightness(value);
     } else if (strcmp(parameter, "curve") == 0) {
         BrightnessCurve curve;
-        if (!parse_curve(value, &curve)) {
+        if (!cli_parse_curve(value, &curve)) {
             error("curve must be 'linear' or 'gamma'");
             return;
         }
@@ -177,7 +160,7 @@ void cmd_fade(int argc, char* argv[]) {
     if (argc == 2 && strcmp(argv[1], "off") == 0) {
         application_set_brightness(0);
         serial_printf("OK, fade stopped\r\n");
-    } else if (argc == 2 && parse_curve(argv[1], &curve)) {
+    } else if (argc == 2 && cli_parse_curve(argv[1], &curve)) {
         application_start_fade(curve);
         serial_printf("OK, fading with %s curve (4 s per cycle)\r\n",
                       brightness_curve_name(curve));
@@ -186,17 +169,9 @@ void cmd_fade(int argc, char* argv[]) {
     }
 }
 
-bool parse_on_off(int argc, char* argv[], bool* on) {
-    if (argc != 2) return false;
-    if (strcmp(argv[1], "on") == 0) *on = true;
-    else if (strcmp(argv[1], "off") == 0) *on = false;
-    else return false;
-    return true;
-}
-
 void cmd_pwm(int argc, char* argv[]) {
     bool on;
-    if (!parse_on_off(argc, argv, &on)) {
+    if (!cli_parse_on_off(argc, argv, &on)) {
         error("usage: pwm <on|off>");
         return;
     }
@@ -244,7 +219,7 @@ void cmd_clock(int, char**) {
 
 void cmd_mco(int argc, char* argv[]) {
     bool on;
-    if (!parse_on_off(argc, argv, &on)) {
+    if (!cli_parse_on_off(argc, argv, &on)) {
         error("usage: mco <on|off>");
         return;
     }
@@ -347,13 +322,10 @@ void cli_process_line(const char* line) {
     buffer[sizeof(buffer) - 1] = '\0';
 
     char* argv[CLI_MAX_ARGS];
-    int argc = 0;
-    for (char* token = strtok(buffer, " \t"); token != nullptr; token = strtok(nullptr, " \t")) {
-        if (argc == static_cast<int>(CLI_MAX_ARGS)) {
-            error("too many arguments");
-            return;
-        }
-        argv[argc++] = token;
+    const int argc = cli_tokenize(buffer, argv);
+    if (argc == CLI_TOO_MANY_ARGS) {
+        error("too many arguments");
+        return;
     }
     if (argc == 0) return;  // linea vacia: solo se repite el prompt
 

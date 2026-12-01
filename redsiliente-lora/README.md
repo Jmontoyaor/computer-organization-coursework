@@ -22,6 +22,12 @@ Las figuras de este documento se generan con [`tools/generar_figuras.py`](tools/
 (`python tools/generar_figuras.py`, necesita `matplotlib`). El mismo script calcula el
 tiempo en el aire de las tramas LoRa que se usa en las secciones 2 y 5.
 
+**Verificación (pruebas y matriz):** [`docs/informe_verificacion.md`](docs/informe_verificacion.md)
+([PDF](docs/informe/informe_verificacion.pdf)) reúne los dos firmwares (ESP32 y STM32) con sus
+periféricos, líneas y entradas, las conexiones y su tipo, la comunicación gateway–UART, la
+lógica en C con sus pruebas ([`protocolo/`](protocolo/), `firmware/gateway_cli_pwm/test/host`),
+la simulación con veredicto automático y la matriz de verificación.
+
 **Firmware de la guía STM32 (reloj, PWM, CLI):** la sección 10 y
 [`firmware/gateway_cli_pwm`](firmware/gateway_cli_pwm/) cubren la guía *"STM32, PWM,
 CLI y código limpio"* sobre la placa del gateway.

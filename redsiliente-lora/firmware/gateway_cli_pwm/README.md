@@ -12,7 +12,8 @@ identificador del SX1276 del propio proyecto). Todo lo que informa la CLI sale d
 > usan el mismo puerto serie: el receptor lo dedica a las tramas que lee el backend.
 
 Compilado con PlatformIO (`platformio/ststm32@20.0.0`): RAM 2036 B (9,9 %),
-Flash 46 052 B (23,4 %), sin advertencias con `-Wall`.
+Flash 46 168 B (23,5 %), sin advertencias con `-Wall`. La lógica que no depende del
+hardware está en módulos en **C** que también se prueban en el PC (sección 13).
 
 ## 1. Conexiones y requisitos
 
@@ -48,6 +49,7 @@ cd redsiliente-lora/firmware/gateway_cli_pwm
 pio run                  # compilar
 pio run -t upload        # cargar por ST-LINK
 pio device monitor       # CLI a 115200 8N1 (cerrarlo antes de volver a cargar)
+make -C test/host        # pruebas en C en el PC, sin placa (sección 13)
 ```
 
 | Comando | Qué hace |
@@ -94,18 +96,30 @@ ERROR: unknown command 'hola'. Type 'help'.
 
 ![Arquitectura](../../img/cli-arquitectura.png)
 
-| Módulo | Responsabilidad | Depende de |
-|---|---|---|
-| `main.cpp` | Inicializa y reparte turnos en `loop()` | todos |
-| `system_clock` | `SystemClock_Config()` y lectura de RCC/FLASH/PWR; MCO | HAL |
-| `pwm` | Cálculo de PSC/ARR/CCR, configuración del timer y lectura de sus registros | HardwareTimer |
-| `button` | Máquina de estados y antirrebote; entrega un evento por pulsación | GPIO |
-| `serial_line` | Junta caracteres en líneas (eco, retroceso, límite de 64) | `Serial` |
-| `cli` | Tokeniza, busca en la tabla de comandos, valida y responde | módulos de abajo |
-| `application` | Modos LEVEL / MANUAL / FADE; decide el duty | `pwm`, `brightness` |
-| `brightness` | Curvas lineal y gamma | — |
-| `adc_monitor` | VREFINT y temperatura | ADC |
-| `radio_probe` | Registros del SX1276 por SPI1 | SPI |
+| Módulo | Lenguaje | Responsabilidad | Depende de |
+|---|---|---|---|
+| `main.cpp` | C++ | Inicializa y reparte turnos en `loop()` | todos |
+| `system_clock.cpp` | C++ | `SystemClock_Config()` y lectura de RCC/FLASH/PWR; MCO | HAL, `clock_decode` |
+| `clock_decode.c` | C | Interpreta campos de RCC: divisores AHB/APB, reloj de timers, baudios del LPUART | — |
+| `pwm.cpp` | C++ | Configuración del timer y lectura de sus registros | HardwareTimer, `pwm_timing` |
+| `pwm_timing.c` | C | Cálculo de PSC/ARR/CCR, rango de frecuencia y lectura inversa (frecuencia y duty desde los registros) | — |
+| `button.cpp` | C++ | Lee el pin y detecta el nivel de reposo al arrancar | GPIO, `button_fsm` |
+| `button_fsm.c` | C | Máquina de estados y antirrebote; un evento por pulsación y los contadores | — |
+| `serial_line.cpp` | C++ | Lee la UART sin bloquear y hace el eco | `Serial`, `line_buffer` |
+| `line_buffer.c` | C | Junta caracteres en líneas (terminadores, retroceso, filtro, límite de 64) | — |
+| `cli.cpp` | C++ | Busca en la tabla de comandos, valida rangos y responde | módulos de abajo, `cli_parse` |
+| `cli_parse.c` | C | Parte la línea en palabras (máx. 4) y valida números, curvas y `on`/`off` | `brightness` |
+| `application.c` | C | Modos LEVEL / MANUAL / FADE; decide el duty | `pwm`, `brightness` |
+| `brightness.c` | C | Curvas lineal y gamma | `pwm_timing` (escala del duty) |
+| `adc_monitor.cpp` | C++ | VREFINT y temperatura | ADC |
+| `radio_probe.cpp` | C++ | Registros del SX1276 por SPI1 | SPI |
+
+**Lógica en C, hardware en C++.** Los módulos `.c` son C puro: no incluyen `Arduino.h` ni
+la HAL, y sus cabeceras llevan `extern "C"`, así que el código C++ del firmware los llama
+sin cambios y el mismo código se compila en el PC para las pruebas (sección 13). Los
+`.cpp` quedan como capa delgada sobre el core de STM32duino: leen y escriben registros,
+pines y la UART, y pasan los valores a los módulos en C. `pwm.h` también tiene enlace C
+porque `application.c` llama a `pwm_set_duty_permille()`.
 
 Decisiones:
 - **Sin `delay()` en el bucle.** Cada tarea compara `millis()` con su marca de tiempo y vuelve.
@@ -114,8 +128,9 @@ Decisiones:
   a `application`; `serial_line` no conoce los comandos y `cli` no lee la UART.
 - **Estado leído de registros.** `status`, `frequency`, `duty`, `timer` y `clock` leen PSC, ARR,
   CCRx, CR1, CCMRx, CCER, RCC_CFGR, LPUART1_BRR…; no repiten constantes del código.
-- **Reutilizables:** `button`, `serial_line`, `brightness` y el cálculo `pwm_compute_timing()` no
-  dependen de esta placa; `pwm` funciona con cualquier pin que tenga timer en el mapa del core.
+- **Reutilizables:** `button_fsm`, `line_buffer`, `cli_parse`, `brightness`, `pwm_timing` y
+  `clock_decode` son C puro y no dependen de esta placa; `pwm` funciona con cualquier pin que
+  tenga timer en el mapa del core.
 
 ## 4. Reloj
 
@@ -155,7 +170,8 @@ f_PWM = f_TIM / ((PSC + 1)(ARR + 1))        D = CCR / (ARR + 1)
 genera un evento de actualización (`refresh()`) para cargar el PSC y poner `CNT` a 0; si
 no, al bajar ARR el contador podría quedar por encima y contar hasta 65 535.
 
-Valores con f_TIM = 32 MHz (calculados por `tools/generar_figuras.py` con el mismo algoritmo):
+Valores con f_TIM = 32 MHz (calculados por `tools/generar_figuras.py` con el mismo algoritmo y
+comprobados contra `pwm_timing.c` por las pruebas de la sección 13):
 
 | Pedido | PSC | ARR | CCR | f resultante | Periodo | t alto | t bajo |
 |---|---|---|---|---|---|---|---|
@@ -273,7 +289,7 @@ la placa; si se hace, guardarla en `redsiliente-lora/img/` (por ejemplo
 7. **Botón:** 4 estados, 20 ms con `millis()`, un evento al confirmar la pulsación.
 8. **Comando:** terminal → USB → ST-LINK → LPUART1 RX (PA3) → `serial_task` → `cli_process_line` → módulo → respuesta por PA2.
 9. **Validación:** solo dígitos, rango, número de argumentos; se informa lo aplicado.
-10. **Reutilizables:** `button`, `serial_line`, `brightness`, `pwm_compute_timing`, `cli` (tabla).
+10. **Reutilizables:** los módulos en C (`button_fsm`, `line_buffer`, `cli_parse`, `brightness`, `pwm_timing`, `clock_decode`, `application`), probados en el PC (sección 13), y la tabla de `cli`.
 11. **Verificación:** sección 10, comparando `status` con la captura.
 
 ## 12. Verificación en simulación (Renode)
@@ -288,15 +304,17 @@ la placa; si se hace, guardarla en `redsiliente-lora/img/` (por ejemplo
 
 | Archivo | Qué hace |
 |---|---|
-| [`sim/correr_simulacion.py`](sim/correr_simulacion.py) | Prepara la plataforma, ejecuta Renode y mide los flancos |
+| [`sim/correr_simulacion.py`](sim/correr_simulacion.py) | Prepara la plataforma, ejecuta Renode, mide los flancos y al final llama al veredicto |
+| [`sim/verificar_simulacion.py`](sim/verificar_simulacion.py) | Compara cada caso de la sección 10 con lo esperado y decide PASA / FALLA (ver abajo) |
 | [`sim/simulacion.resc`](sim/simulacion.resc) | Escribe cada comando en el LPUART1 emulado, simula el botón y deja marcas por caso |
 | [`sim/lrwan1_ajustes.repl`](sim/lrwan1_ajustes.repl) | Conecta TIM3_CH2 a PB5 con AF4 y pone una "sonda" en PB5 |
 | [`sim/sonda.py`](sim/sonda.py) | Registra cada cambio de PB5 con el **tiempo virtual** del microcontrolador, como un canal de analizador lógico |
-| [`sim/resultados/`](sim/resultados/) | `uart.txt` (terminal), `eventos.csv` (flancos), `mediciones.md`, `pwm_simulado.png`, `renode.log` |
+| [`sim/resultados/`](sim/resultados/) | `uart.txt` (terminal), `eventos.csv` (flancos), `mediciones.md`, `veredicto.md`, `pwm_simulado.png`, `renode.log` |
 
 ```bash
-pio run                                                     # genera el .elf
-python sim/correr_simulacion.py --renode <ruta>/renode.exe  # ≈ 1 min
+pio run                                                  # genera el .elf
+python3 sim/correr_simulacion.py --renode <ruta>/renode  # ≈ 45 s (renode.exe en Windows)
+python3 sim/verificar_simulacion.py                      # solo el veredicto, sin emular
 ```
 
 Ajustes al modelo de Renode, todos justificados con documentación de ST:
@@ -307,6 +325,31 @@ Ajustes al modelo de Renode, todos justificados con documentación de ST:
   (por ejemplo 800 µs para CCR = 8000).
 - **PB5 con AF4 = TIM3_CH2.** Es lo que dice la tabla de funciones alternativas de la HAL
   (`stm32l0xx_hal_gpio_ex.h`) y lo que usa el core; el modelo de Renode lo tenía en AF2.
+
+### Veredicto automático
+
+`correr_simulacion.py` solo registra; [`sim/verificar_simulacion.py`](sim/verificar_simulacion.py)
+(Python 3, solo biblioteca estándar) decide. Mide `eventos.csv` con las mismas funciones de
+`correr_simulacion.py`, lee `uart.txt` y compara cada caso de la tabla de la sección 10 con
+tolerancias explícitas: periodo ±0,1 %, tiempo en alto ±0,1 % (mínimo un ciclo de 32 MHz,
+31,25 ns), duty ±0,01 puntos, al menos 5 ciclos por caso, salida fija sin flancos, y el texto
+exacto de la terminal (`help` con los 16 usos, `status` con `32000000 Hz` y `TIM3 CH2`, cada
+mensaje de error, `Raw edges: 8, valid presses: 1, bounces rejected: 3`). Los casos 11 (MCO),
+12 (`radio`) y 13 (`adc`) salen como **NO VERIFICABLE EN EMULADOR** con el motivo, no como
+falla. Imprime la tabla, escribe [`sim/resultados/veredicto.md`](sim/resultados/veredicto.md)
+y termina con código 0 solo si pasan todos los casos verificables; `correr_simulacion.py` lo
+llama al final (también con `--solo-analizar`) y devuelve ese mismo código.
+
+**Resultado después de pasar la lógica a C** (sección 13): la simulación se volvió a correr
+en Linux con Renode 1.17.1 portable sobre el firmware con los módulos en C. Veredicto:
+**PASA**, 12 de 12 casos verificables y 3 no verificables en el emulador. `uart.txt` es
+idéntico byte a byte al de la ejecución anterior a la refactorización. `eventos.csv` tiene los
+mismos 1172 flancos de PB5 con la misma secuencia de niveles, desplazados entre 0,17 y
+1,77 µs de tiempo virtual; periodos, tiempos en alto y duties no cambian (`mediciones.md`).
+`simulacion.resc` agrega las marcas `pwm_off` y `fin_simulacion` para medir el caso
+`pwm off`. El firmware termina las líneas con CRLF; el script guarda `uart.txt` con LF, como
+está en el repositorio. En ese equipo no estaba matplotlib, así que `pwm_simulado.png` es la
+de la ejecución anterior (el script la conserva y lo avisa).
 
 ### Terminal (extracto de `sim/resultados/uart.txt`)
 
@@ -371,3 +414,46 @@ Tabla completa por caso: [`sim/resultados/mediciones.md`](sim/resultados/medicio
 | `adc` da error | El ADC de Renode no modela VREFINT ni el sensor de temperatura; el firmware lo detecta y lo informa |
 | MCO sin señal | Renode no genera la salida de reloj; el registro RCC_CFGR.MCOSEL sí queda configurado |
 | Rebotes del botón | Son sintéticos (3 al pulsar, 2 al soltar, de 1–3 ms), inyectados con `gpioPortB OnGPIO 2` |
+
+## 13. Pruebas en el PC (módulos en C)
+
+> Estas pruebas ejecutan la lógica del firmware en el PC, sin placa ni emulador. Comprueban
+> los cálculos y las máquinas de estados; los registros, los pines y la UART se verifican en
+> Renode (sección 12) y con Logic 2 (sección 10).
+
+### Cómo se ejecutan
+
+```bash
+cd redsiliente-lora/firmware/gateway_cli_pwm
+make -C test/host
+```
+
+El [`Makefile`](test/host/Makefile) compila con `gcc -std=c11 -Wall -Wextra -Werror -pedantic`
+solo los siete módulos `.c` de `src/` y sus pruebas, ejecuta el programa y muestra una línea
+`PASS` o `FAIL` por prueba (`módulo/prueba`) y el total. Una advertencia de compilación o una
+comprobación fallida hace que `make` termine con error. El ejecutable se crea en un
+directorio temporal que se borra al terminar. No hacen falta bibliotecas externas: las
+afirmaciones son propias ([`test/host/check.h`](test/host/check.h)). No son pruebas de
+`pio test` (Unity en la placa): se ejecutan en el PC con `make`.
+
+Resultado actual:
+
+```text
+54 tests, 439 checks, 0 failures
+```
+
+### Qué se comprueba
+
+| Archivo | Módulo | Qué se comprueba | Referencia |
+|---|---|---|---|
+| `test_pwm_timing.c` | `pwm_timing.c` | Las 6 filas de la tabla (PSC/ARR/CCR y la frecuencia leída de vuelta: 1 Hz → `1.000`); PSC mínimo (489 Hz → PSC 0, 488 Hz → PSC 1); duty 0 y 100 % (CCR = ARR + 1); rechazo de 0 Hz, duty > 100 %, reloj 0 y frecuencias sin 2 cuentas por periodo, sin tocar la salida; rango 1–100 000 Hz de la CLI; redondeo de CCR | sec. 5 |
+| `test_brightness.c` | `brightness.c` | Tabla gamma y lineal (duty y CCR a 1 kHz: 928 / 4256 / 10400 / 19584 y 6400 / 12800 / 19200 / 25600); límites exactos en 0 y 100 %, recorte por encima de 100; gamma creciente y por debajo de la lineal; niveles del botón | sec. 6 |
+| `test_button_fsm.c` | `button_fsm.c` | Cada fila de la tabla de transiciones; rebote de menos de 20 ms contado y vuelta al estado previo; un solo evento a los 20 ms y ninguno más con el botón mantenido 1 min; vuelta de `millis()`; la secuencia de la simulación (3 rebotes al pulsar, 2 al soltar) da `Raw edges: 8, valid presses: 1, bounces rejected: 3`, igual que `sim/resultados/uart.txt` | sec. 7 y 12 |
+| `test_line_buffer.c` | `line_buffer.c` | `\r`, `\n` y `\r\n` dan una sola línea; `\r\r` y `\n\r` dan dos; retroceso y DEL con su eco; solo ASCII imprimible (0x20–0x7E); 64 caracteres entran, 65 se descartan sin eco del sobrante y la línea siguiente funciona | sec. 8 |
+| `test_cli_parse.c` | `cli_parse.c` | `150` y 9 cifras se aceptan; `abc`, vacío, `-1`, `+1`, `1a`, espacios, `1.5`, `0x10` y 10 caracteres se rechazan sin tocar el valor; `linear` / `gamma`; `on` / `off` con exactamente un argumento; palabras separadas por espacios y tabuladores, máximo 4 (con 5: `too many arguments`) | sec. 8 |
+| `test_clock_decode.c` | `clock_decode.c` | Extracción de campos de `RCC_CFGR`; el valor que deja `SystemClock_Config()` (PLL ×4 /2, AHB y APB /1, TIM3 a 32 MHz); los 16 valores de HPRE y los 8 de PPRE; reloj de timers ×2 cuando el APB divide; `BRR = 71111` → 115 200 baudios | sec. 4 |
+| `test_application.c` | `application.c` | Arranque en LEVEL con gamma; ciclo 0 → 20 → … → 100 → 0 % con sus duties; MANUAL con `set duty` y rechazo de más de 100 % sin tocar el PWM; `set brightness` solo con niveles; la pulsación desde MANUAL o FADE vuelve a 0 %; cambio de curva; fade de 20 ms por paso, 0 → 100 → 0 % en 4 s | sec. 6 y 7 |
+
+`application.c` llama a `pwm_set_duty_permille()`; en el PC lo reemplaza un doble de prueba
+([`test/host/stub_pwm.c`](test/host/stub_pwm.c)) que guarda el último duty y cuenta las
+llamadas, con el mismo límite de 1000 por mil que `pwm.cpp`.

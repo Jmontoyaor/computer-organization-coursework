@@ -1,0 +1,16 @@
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+  nivel/.style={base, rectangle, rounded corners=1.5pt, minimum height=7mm, text width=#1},
+  nivel/.default=40mm]
+  \node[nivel=122mm, fill=verdeclaro] (u) {\textbf{Software (PC)} --- unitarias en C: 54 + 4 suites; integración UART por pty; cruce con Python; diferencial contra el firmware original};
+  \node[nivel=100mm, fill=verdeclaro, above=2mm of u] (c) {\textbf{Compilación} --- PlatformIO, 3 firmwares, 0 advertencias, RAM/Flash};
+  \node[nivel=78mm, fill=azulclaro, above=2mm of c] (s) {\textbf{Simulación} --- Renode 1.17.1, veredicto automático 12/12};
+  \node[nivel=56mm, fill=amarilloclaro, above=2mm of s] (h) {\textbf{HIL} --- Logic 2 sobre la placa (pendiente)};
+  \node[nivel=32mm, fill=grisclaro, above=2mm of h] (f) {\textbf{Campo} --- 3 placas (histórico)};
+  \draw[flecha] ($(u.east)+(3mm,0)$) -- node[et, right, align=left, text width=16mm]{más realismo,\\ menos\\ automatización} ($(u.east |- f.east)+(3mm,0)$);
+\end{tikzpicture}
+\caption{Niveles de prueba aplicados: de abajo (rápido, automático, en el PC) hacia arriba
+(real, con placas). Verde: ejecutado; azul: ejecutado en emulador; amarillo: pendiente.}
+\label{fig:tests}
+\end{figure}

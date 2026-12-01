@@ -4,13 +4,14 @@
 //  USART2 (PA2 TX / PA3 RX) va al ST-LINK y aparece en el PC como puerto COM
 //  virtual. Formato 115200 baudios, 8 bits de datos, sin paridad, 1 bit de parada.
 //  Una linea termina en '\r', '\n' o "\r\n". Este modulo solo junta caracteres:
-//  no sabe nada de comandos.
+//  no sabe nada de comandos. El ensamblado esta en line_buffer.c (C puro).
 // =============================================================================
 #pragma once
 #include <stddef.h>
 #include <stdint.h>
+#include "line_buffer.h"
 
-constexpr size_t SERIAL_LINE_MAX = 64;  // caracteres utiles por linea
+constexpr size_t SERIAL_LINE_MAX = LINE_BUFFER_MAX;  // caracteres utiles por linea
 
 enum SerialLineResult : uint8_t {
     SERIAL_LINE_NONE,      // aun no hay linea completa

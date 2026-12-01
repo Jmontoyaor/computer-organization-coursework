@@ -1,13 +1,15 @@
 // =============================================================================
 //  pwm.cpp - PWM por hardware con HardwareTimer (core STM32duino)
+// -----------------------------------------------------------------------------
+//  PSC, ARR y CCR se calculan en pwm_timing.c; aqui solo se escriben y leen
+//  los registros del timer.
 // =============================================================================
 #include "pwm.h"
 #include <Arduino.h>
 
 namespace {
 
-constexpr uint32_t TIMER_COUNTER_MAX = 65536;  // timers de 16 bits del STM32L0
-constexpr uint32_t OC_MODE_PWM1 = 6;           // CCMRx.OCxM = 110
+constexpr uint32_t OC_MODE_PWM1 = 6;  // CCMRx.OCxM = 110
 
 HardwareTimer g_timer;
 TIM_TypeDef*  g_instance = nullptr;
@@ -34,13 +36,6 @@ const char* timer_name(const TIM_TypeDef* tim) {
     return "TIM?";
 }
 
-uint32_t compare_for(uint32_t arr, uint32_t duty_permille) {
-    // CCR = D * (ARR + 1). Con CCR = ARR + 1 la salida queda siempre en alto (100 %).
-    const uint64_t period = static_cast<uint64_t>(arr) + 1;
-    return static_cast<uint32_t>((period * duty_permille + PWM_DUTY_FULL_SCALE / 2) /
-                                 PWM_DUTY_FULL_SCALE);
-}
-
 void apply_timing(const PwmTiming& t) {
     g_timer.setPrescaleFactor(t.psc + 1);         // escribe PSC = factor - 1
     g_timer.setOverflow(t.arr + 1, TICK_FORMAT);  // escribe ARR = valor - 1
@@ -59,26 +54,6 @@ volatile uint32_t* ccr_register(uint32_t channel) {
 }
 
 }  // namespace
-
-// -----------------------------------------------------------------------------
-bool pwm_compute_timing(uint32_t timer_clock_hz, uint32_t frequency_hz,
-                        uint32_t duty_permille, PwmTiming* out) {
-    if (frequency_hz == 0 || duty_permille > PWM_DUTY_FULL_SCALE || out == nullptr) return false;
-
-    // Cuentas por periodo si PSC = 0, redondeado al entero mas cercano.
-    const uint64_t total_counts = (static_cast<uint64_t>(timer_clock_hz) + frequency_hz / 2) /
-                                  frequency_hz;
-    const uint64_t divider = (total_counts + TIMER_COUNTER_MAX - 1) / TIMER_COUNTER_MAX;  // PSC+1
-    if (divider == 0 || divider > TIMER_COUNTER_MAX) return false;
-
-    const uint64_t period = (total_counts + divider / 2) / divider;  // ARR+1
-    if (period < 2 || period > TIMER_COUNTER_MAX) return false;      // sin resolucion util
-
-    out->psc = static_cast<uint32_t>(divider - 1);
-    out->arr = static_cast<uint32_t>(period - 1);
-    out->ccr = compare_for(out->arr, duty_permille);
-    return true;
-}
 
 // -----------------------------------------------------------------------------
 bool pwm_init(uint32_t pin, uint32_t frequency_hz, uint32_t duty_permille) {
@@ -105,7 +80,7 @@ bool pwm_init(uint32_t pin, uint32_t frequency_hz, uint32_t duty_permille) {
 }
 
 bool pwm_set_frequency_hz(uint32_t frequency_hz) {
-    if (frequency_hz < PWM_MIN_FREQUENCY_HZ || frequency_hz > PWM_MAX_FREQUENCY_HZ) return false;
+    if (!pwm_frequency_in_range(frequency_hz)) return false;
     PwmTiming timing;
     // El duty se conserva: se recalcula CCR para el nuevo ARR.
     if (!pwm_compute_timing(g_timer.getTimerClkFreq(), frequency_hz, g_requested_duty_permille,
@@ -120,7 +95,7 @@ bool pwm_set_frequency_hz(uint32_t frequency_hz) {
 bool pwm_set_duty_permille(uint32_t duty_permille) {
     if (duty_permille > PWM_DUTY_FULL_SCALE) return false;
     g_requested_duty_permille = duty_permille;
-    g_timing.ccr = compare_for(g_timing.arr, duty_permille);
+    g_timing.ccr = pwm_compare_for(g_timing.arr, duty_permille);
     // CCR tiene buffer (OCxPE): el nuevo duty empieza con el siguiente periodo,
     // sin pulsos cortados. No hace falta reiniciar el contador.
     if (g_output_enabled) g_timer.setCaptureCompare(g_channel, g_timing.ccr, TICK_COMPARE_FORMAT);
@@ -156,13 +131,8 @@ void pwm_get_status(PwmStatus* out) {
     out->requested_frequency_hz = g_requested_frequency_hz;
     out->requested_duty_permille = g_requested_duty_permille;
 
-    const uint64_t counts = static_cast<uint64_t>(out->psc + 1) * (out->arr + 1);
-    out->actual_frequency_mhz = static_cast<uint32_t>(
-        (static_cast<uint64_t>(out->timer_clock_hz) * 1000 + counts / 2) / counts);
-    const uint32_t effective_ccr = (out->ccr > out->arr + 1) ? out->arr + 1 : out->ccr;
-    out->actual_duty_permille = static_cast<uint32_t>(
-        (static_cast<uint64_t>(effective_ccr) * PWM_DUTY_FULL_SCALE + (out->arr + 1) / 2) /
-        (out->arr + 1));
+    out->actual_frequency_mhz = pwm_frequency_millihertz(out->timer_clock_hz, out->psc, out->arr);
+    out->actual_duty_permille = pwm_duty_permille(out->arr, out->ccr);
 
     out->oc_mode = (ccmr >> (ccmr_shift + 4)) & 0x7;  // OCxM
     out->preload_enabled = (ccmr >> (ccmr_shift + 3)) & 0x1;  // OCxPE
