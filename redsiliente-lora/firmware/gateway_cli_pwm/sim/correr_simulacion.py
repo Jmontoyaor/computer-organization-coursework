@@ -3,7 +3,13 @@
 Uso:
     python correr_simulacion.py --renode C:/ruta/renode_1.17.1-portable/renode.exe
     python correr_simulacion.py --renode ~/.local/opt/renode_1.17.1-portable/renode  # Linux
+    python correr_simulacion.py --renode <ruta> --escenario concurrencia  # solo un .resc
     python correr_simulacion.py --solo-analizar      # reanaliza resultados/ sin emular
+
+Escenarios (--escenario, por defecto "todos"):
+    base          simulacion.resc: casos 1 a 13 y `pwm off` (seccion 10 del README)
+    concurrencia  concurrencia.resc: caso 14, eventos cercanos en el tiempo (fade en curso,
+                  pulsacion con rebotes y dos comandos en la misma rafaga)
 
 Requisitos: haber compilado con "pio run" (usa .pio/build/lrwan1_cli/firmware.elf),
 Renode 1.17.1 y matplotlib para la figura (sin matplotlib se conserva la anterior).
@@ -18,13 +24,15 @@ principal, no los comparadores de los canales). El firmware deja los timers a 32
 partir de platforms/cpus/stm32l071.repl + stm32l072.repl de Renode cambiando solo
 "frequency: 10000000" -> "frequency: 32000000" en los timers.
 
-Salidas en resultados/:
+Salidas en resultados/ (escenario base):
     uart.txt        lo que el firmware escribio por LPUART1 (la "terminal"), con LF
     eventos.csv     flancos de PB5 con tiempo virtual y marcas de cada caso
     renode.log      log de Renode (avisos del modelo)
     mediciones.md   tablas de periodo y tiempos medidos
     pwm_simulado.png  forma de onda de PB5 en los casos 4 y 6
     veredicto.md    PASA / FALLA por caso (verificar_simulacion.py)
+Salidas en resultados/concurrencia/ (escenario concurrencia): uart.txt, eventos.csv (con
+los bytes que transmite el firmware, tipo "uart_tx"), renode.log y simulacion_rutas.resc.
 """
 import argparse
 import csv
@@ -42,6 +50,12 @@ SETTLE_S = 0.003  # se ignoran los primeros 3 ms tras cada comando
 TIMER_FREQ_MODELO = "frequency: 10000000"
 TIMER_FREQ_FIRMWARE = "frequency: 32000000"
 
+# Escenario -> (plantilla .resc, carpeta de salida)
+ESCENARIOS = {
+    "base": ("simulacion.resc", RES),
+    "concurrencia": ("concurrencia.resc", RES / "concurrencia"),
+}
+
 
 def generar_plataforma(renode: Path) -> None:
     cpus = renode.parent / "platforms" / "cpus"
@@ -56,35 +70,38 @@ def generar_plataforma(renode: Path) -> None:
         cabecera + base.replace(TIMER_FREQ_MODELO, TIMER_FREQ_FIRMWARE) + extra, encoding="utf-8")
 
 
-def correr_renode(renode: Path) -> None:
+def correr_renode(renode: Path, escenario: str = "base") -> None:
+    plantilla_resc, salida = ESCENARIOS[escenario]
     RES.mkdir(exist_ok=True)
+    salida.mkdir(exist_ok=True)
     generar_plataforma(renode)
     for nombre in ("uart.txt", "eventos.csv"):
-        (RES / nombre).unlink(missing_ok=True)  # Renode renombra los viejos a .1
-    plantilla = (SIM / "simulacion.resc").read_text(encoding="utf-8")
-    script = RES / "simulacion_rutas.resc"
+        (salida / nombre).unlink(missing_ok=True)  # Renode renombra los viejos a .1
+    plantilla = (SIM / plantilla_resc).read_text(encoding="utf-8")
+    script = salida / "simulacion_rutas.resc"
     script.write_text(plantilla.replace("{SIM}", SIM.as_posix()), encoding="utf-8")
     proc = subprocess.run(
         [str(renode), "--console", "--disable-gui", "-e", f"include @{script.as_posix()}"],
         cwd=renode.parent, capture_output=True, text=True, encoding="utf-8", errors="replace",
         timeout=900)
     log = re.sub(r"\x1b\[[0-9;]*m", "", proc.stdout + proc.stderr)
-    (RES / "renode.log").write_text(log, encoding="utf-8")
-    uart = RES / "uart.txt"
+    (salida / "renode.log").write_text(log, encoding="utf-8")
+    uart = salida / "uart.txt"
     if uart.exists():  # el firmware termina las lineas con CRLF; se guarda con LF
         uart.write_bytes(uart.read_bytes().replace(b"\r\n", b"\n"))
-    if not (RES / "eventos.csv").exists():
-        sys.exit("Renode no genero eventos.csv; revisar resultados/renode.log")
+    if not (salida / "eventos.csv").exists():
+        sys.exit(f"Renode no genero eventos.csv; revisar {salida / 'renode.log'}")
 
 
 def leer_eventos(carpeta=None):
+    """Marcas y flancos de PB5 de eventos.csv (los bytes "uart_tx" se leen aparte)."""
     marcas, flancos = [], []
     with open((carpeta or RES) / "eventos.csv", encoding="utf-8") as f:
         for fila in csv.DictReader(f):
             t = float(fila["t_s"])
             if fila["tipo"] == "marca":
                 marcas.append((t, fila["valor"]))
-            else:
+            elif fila["tipo"] == "pb5":
                 flancos.append((t, int(fila["valor"])))
     return marcas, flancos
 
@@ -180,15 +197,19 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--renode", type=Path, default=os.environ.get("RENODE"))
     parser.add_argument("--solo-analizar", action="store_true")
+    parser.add_argument("--escenario", choices=["todos", *ESCENARIOS], default="todos",
+                        help="que .resc ejecutar y verificar (por defecto todos)")
     args = parser.parse_args()
     if not args.solo_analizar:
         if not args.renode or not Path(args.renode).exists():
             sys.exit("Indicar --renode <ruta a renode.exe> (o la variable RENODE)")
-        correr_renode(Path(args.renode))
-    print(analizar())
+        for escenario in (ESCENARIOS if args.escenario == "todos" else [args.escenario]):
+            correr_renode(Path(args.renode), escenario)
+    if args.escenario != "concurrencia":
+        print(analizar())
     sys.dont_write_bytecode = True  # sin __pycache__ dentro de sim/
     import verificar_simulacion  # aqui y no arriba: ese modulo importa este
-    sys.exit(verificar_simulacion.verificar(RES))
+    sys.exit(verificar_simulacion.verificar(RES, args.escenario))
 
 
 if __name__ == "__main__":

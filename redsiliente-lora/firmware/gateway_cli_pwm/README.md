@@ -123,7 +123,11 @@ porque `application.c` llama a `pwm_set_duty_permille()`.
 
 Decisiones:
 - **Sin `delay()` en el bucle.** Cada tarea compara `millis()` con su marca de tiempo y vuelve.
-  La única espera es la del comando `radio` (≈ 11 ms: reset del SX1276), y solo cuando se pide.
+  La única espera explícita es la del comando `radio` (≈ 11 ms: reset del SX1276), y solo cuando
+  se pide. Hay otra implícita: `Serial` del core tiene un buffer de transmisión de 64 B y, si se
+  llena, `write()` espera a que la interrupción lo vacíe (86,8 µs por byte a 115 200). En la
+  placa, las respuestas largas detienen el lazo: `help` (1054 B) ≈ 86 ms, `clock` ≈ 32 ms,
+  `status` ≈ 18 ms (calculado; Renode transmite sin tiempo de línea y no lo muestra).
 - **La lectura del botón no sabe del PWM.** `button_task()` devuelve un evento y `main` se lo pasa
   a `application`; `serial_line` no conoce los comandos y `cli` no lee la UART.
 - **Estado leído de registros.** `status`, `frequency`, `duty`, `timer` y `clock` leen PSC, ARR,
@@ -271,6 +275,7 @@ de 2 MHz); analizador **Async Serial** en D1 a 115200 8N1.
 | 12 | `radio` | `RegVersion 0x12` | ⚠️ `0x00`: Renode no tiene un SX1276 en el SPI1 |
 | 13 | `adc` | VDDA ≈ 3300 mV | ⚠️ `ERROR: VREFINT reads 0`: el ADC de Renode no modela los canales internos |
 | — | `pwm off` | Salida forzada a nivel bajo | ✅ PB5 queda en 0 y no hay más flancos |
+| 14 | Con `fade gamma` en curso: pulsar B1 (con rebotes) y enviar `set frequency 2000` y `status` en la misma ráfaga | Una pulsación, los dos comandos respondidos, fade sin pausas, PWM a 2 kHz y luego en 0 % | ✅ 10 flancos → 1 pulsación; respuestas 44 y 67 µs después de cada terminador; pasos del fade cada 20 ms; PWM en 0 a 19,46 ms del último rebote (sec. 12) |
 
 Los casos ✅ se comprobaron ejecutando **este mismo firmware compilado** en un STM32L072
 emulado (sección 12). Los casos ⚠️ dependen de hardware que el emulador no modela y solo
@@ -307,13 +312,15 @@ la placa; si se hace, guardarla en `redsiliente-lora/img/` (por ejemplo
 | [`sim/correr_simulacion.py`](sim/correr_simulacion.py) | Prepara la plataforma, ejecuta Renode, mide los flancos y al final llama al veredicto |
 | [`sim/verificar_simulacion.py`](sim/verificar_simulacion.py) | Compara cada caso de la sección 10 con lo esperado y decide PASA / FALLA (ver abajo) |
 | [`sim/simulacion.resc`](sim/simulacion.resc) | Escribe cada comando en el LPUART1 emulado, simula el botón y deja marcas por caso |
+| [`sim/concurrencia.resc`](sim/concurrencia.resc) | Caso 14: eventos cercanos en el tiempo (fade, botón con rebotes y dos comandos en la misma ráfaga); salidas en `sim/resultados/concurrencia/` |
 | [`sim/lrwan1_ajustes.repl`](sim/lrwan1_ajustes.repl) | Conecta TIM3_CH2 a PB5 con AF4 y pone una "sonda" en PB5 |
-| [`sim/sonda.py`](sim/sonda.py) | Registra cada cambio de PB5 con el **tiempo virtual** del microcontrolador, como un canal de analizador lógico |
+| [`sim/sonda.py`](sim/sonda.py) | Registra cada cambio de PB5 con el **tiempo virtual** del microcontrolador, como un canal de analizador lógico; en el caso 14 también cada byte que transmite el LPUART1 |
 | [`sim/resultados/`](sim/resultados/) | `uart.txt` (terminal), `eventos.csv` (flancos), `mediciones.md`, `veredicto.md`, `pwm_simulado.png`, `renode.log` |
 
 ```bash
 pio run                                                  # genera el .elf
-python3 sim/correr_simulacion.py --renode <ruta>/renode  # ≈ 45 s (renode.exe en Windows)
+python3 sim/correr_simulacion.py --renode <ruta>/renode  # los dos .resc, ≈ 40 s (renode.exe en Windows)
+python3 sim/correr_simulacion.py --renode <ruta>/renode --escenario concurrencia  # solo el caso 14
 python3 sim/verificar_simulacion.py                      # solo el veredicto, sin emular
 ```
 
@@ -350,6 +357,49 @@ mismos 1172 flancos de PB5 con la misma secuencia de niveles, desplazados entre 
 `pwm off`. El firmware termina las líneas con CRLF; el script guarda `uart.txt` con LF, como
 está en el repositorio. En ese equipo no estaba matplotlib, así que `pwm_simulado.png` es la
 de la ejecución anterior (el script la conserva y lo avisa).
+
+**Resultado con el caso 14** (`correr_simulacion.py` con los dos escenarios, código de salida 0):
+**PASA**, 13 de 13 casos verificables y 3 no verificables en el emulador. La corrida base dio
+los mismos `uart.txt`, `eventos.csv` y `mediciones.md` que antes (solo cambian las horas de
+`renode.log`), y dos corridas de `concurrencia.resc` dieron el mismo `eventos.csv`.
+
+### Eventos cercanos en el tiempo (caso 14)
+
+[`sim/concurrencia.resc`](sim/concurrencia.resc) arranca el firmware, envía `fade gamma` y deja
+correr el fade 0,6 s. En t0 = 0,800 s (tiempo virtual) B1 se pulsa con 3 rebotes (flancos en
+t0, +2, +3, +4, +5, +6 y +7 ms); en t0 + 1 ms llegan `set frequency 2000` y `status` en la misma
+ráfaga (26 B), con B1 todavía rebotando. B1 queda pulsado 150 ms y se suelta con 1 rebote;
+después se piden `button` y `status`. La sonda registra PB5 y cada byte que transmite el LPUART1.
+
+Lo esperado se escribió a partir del código **antes** de ejecutar el escenario (está en
+`ESPERADO_CONC` de `verificar_simulacion.py`):
+
+| # | Esperado (antes de correr) | Observado (Renode, tiempo virtual) | Estado |
+|---|---|---|---|
+| 14.1 | Los dos comandos se atienden en orden, una línea por vuelta de `loop()`, sin perder caracteres (26 B < 64 B del buffer RX del core); respuesta exacta `OK, applied PWM frequency: 2000.000 Hz = 32000000 / ((0 + 1) * (15999 + 1))` | Eco completo de los dos y en orden; respuesta exacta | ✅ |
+| 14.2 | `status` atendido durante el antirrebote: `Mode: fade`, `Button: DEBOUNCE_PRESS, presses: 0`, `PWM frequency: 2000.000 Hz` | `Mode: fade, curve: gamma 2.2, brightness: 31 %`, `Button: DEBOUNCE_PRESS, presses: 0`, `Duty cycle: 7.6 % (PSC=0 ARR=15999 CCR=1216)` | ✅ |
+| 14.3 | Respuesta a `set frequency` y fin de la de `status` antes de 1 ms desde la inyección | **No se cumplió:** `OK, applied` a 3,466 ms y prompt final a 5,183 ms. Renode entregó los bytes recibidos uno cada 179,8 µs (marcas del eco); los terminadores llegaron a 3,422 y 4,682 ms y el firmware respondió **44 µs** y **67 µs** después de cada uno | ✅ con el criterio revisado (< 1 ms desde el terminador) |
+| 14.4 | 1 ms → 500 µs con a lo sumo 1 periodo irregular; primer periodo de 500 µs antes de 1 ms desde la inyección | 999,97 µs → 499,97 µs con 1 periodo irregular de 1,3321 ms. **No se cumplió** la latencia: 4,459 ms desde la inyección, 1,037 ms desde el terminador. Tras `refresh()` el TIM3 de Renode completó un periodo más con el ARR anterior y sin pulso (lo mismo en el caso 5: 2 ms) | ✅ con el criterio revisado (≤ 1 periodo anterior + 0,1 ms desde el terminador) |
+| 14.5 | El fade sigue: pasos cada 20 ms ± 1 ms antes y durante los eventos; el cambio de frecuencia conserva el duty | 6 pasos, intervalos 19,999 / 19,999 / 19,999 / 19,999 / 20,331 ms; 2 pasos entre la ráfaga y el paro; duty 5,20 → 5,60 → 6,10 → 6,60 → 7,10 → 7,60 → 8,20 %, sin paso extra al cambiar a 2 kHz | ✅ |
+| 14.6 | La pulsación se confirma 19–20 ms después del último flanco de B1 → LEVEL 0 % → CCR2 = 0; primer periodo sin pulso entre 19,0 y 20,6 ms; luego 0 flancos | Último pulso a 18,958 ms y primer periodo sin pulso a **19,458 ms** del último flanco de B1; 0 flancos en los 263,5 ms siguientes, nivel 0 | ✅ |
+| 14.7 | `Raw edges: 10, valid presses: 1, bounces rejected: 4`; estado final LEVEL 0 %, `RELEASED`, `presses: 1`, CCR = 0, 2000 Hz | Igual | ✅ |
+
+**Qué no salió como se esperaba y por qué.** Las dos expectativas que fallaron suponían que
+Renode entrega la ráfaga de una vez y que el evento de actualización forzado por `refresh()`
+empieza el periodo nuevo enseguida. Ninguna de las dos cosas depende del firmware: medido desde
+el terminador de cada línea, la CLI respondió en 44 y 67 µs, y el periodo nuevo apareció al
+terminar el periodo que el modelo completa con el ARR anterior. En la placa, según el manual de
+referencia (RM0367), el bit UG reinicia el contador y carga PSC, ARR y CCR en ese momento, así
+que el periodo de 500 µs empezaría al ejecutar `refresh()`; eso queda por medir con Logic 2. El
+veredicto usa el criterio revisado (`CRITERIO_REVISADO` en `verificar_simulacion.py`) y sigue
+informando la expectativa original como no cumplida en
+[`sim/resultados/veredicto.md`](sim/resultados/veredicto.md).
+
+**En la placa** la misma secuencia tendría otra temporización (calculada, no medida): los 26 B
+llegan en 2,3 ms (86,8 µs por byte) y la respuesta a `status` (271 B) ocupa 23,5 ms de línea;
+como el buffer de transmisión del core es de 64 B, el lazo queda esperando ≈ 18 ms mientras se
+imprime, sin muestrear B1 ni avanzar el fade. La pulsación igual se cuenta una vez (la máquina
+ve el nivel al volver), pero se confirmaría más tarde y `Raw edges` podría ser menor que 10.
 
 ### Terminal (extracto de `sim/resultados/uart.txt`)
 
@@ -414,6 +464,9 @@ Tabla completa por caso: [`sim/resultados/mediciones.md`](sim/resultados/medicio
 | `adc` da error | El ADC de Renode no modela VREFINT ni el sensor de temperatura; el firmware lo detecta y lo informa |
 | MCO sin señal | Renode no genera la salida de reloj; el registro RCC_CFGR.MCOSEL sí queda configurado |
 | Rebotes del botón | Son sintéticos (3 al pulsar, 2 al soltar, de 1–3 ms), inyectados con `gpioPortB OnGPIO 2` |
+| Bytes recibidos cada 179,8 µs | Ritmo con el que el LPUART1 de Renode entregó la ráfaga del caso 14 (marcas de tiempo del eco); en la línea real son 86,8 µs por byte |
+| Bytes transmitidos sin tiempo de línea | El modelo entrega cada byte al escribir TDR (≈ 0,7 µs entre bytes de una respuesta): en Renode no aparece la espera por el buffer de transmisión lleno |
+| Un periodo con el ARR anterior tras `refresh()` | Después del evento de actualización forzado, el TIM3 del modelo completa un periodo más con el ARR viejo y sin pulso (casos 5 y 14); en la placa, UG carga el ARR nuevo de inmediato |
 
 ## 13. Pruebas en el PC (módulos en C)
 

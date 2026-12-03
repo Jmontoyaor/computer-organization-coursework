@@ -1,0 +1,61 @@
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[x=2.2mm, y=1cm,
+  senal/.style={draw=tinta, line width=0.7pt},
+  fila/.style={font=\scriptsize, anchor=east, align=right, text width=25mm},
+  nota/.style={font=\tiny, text=gris, align=left, inner sep=1pt},
+  marca/.style={draw=gris, dashed, line width=0.4pt}]
+  % Tiempo virtual del caso 14 en ms desde t0 (primer contacto de B1); x = 2,2 mm por ms.
+  % Valores de sim/resultados/concurrencia/eventos.csv (ver la tabla del caso 14).
+  \node[fila] at (-23,5.2) {B1 (PB2)};
+  \node[fila] at (-23,4.2) {RX LPUART1\\(ISR del core)};
+  \node[fila] at (-23,3.2) {CLI (pasos 3 y 4)};
+  \node[fila] at (-23,2.2) {Antirrebote (paso 1)};
+  \node[fila] at (-23,1.2) {Fade (paso 5)};
+  \node[fila] at (-23,0.2) {PB5 (TIM3)};
+  % marcas verticales
+  \foreach \t in {0, 7, 26.46} {\draw[marca] (\t,-0.15) -- (\t,5.7);}
+  \node[nota, anchor=south] at (0,5.7) {t0};
+  \node[nota, anchor=south west] at (7,5.7) {+7 ms: B1 estable};
+  \node[nota, anchor=south east] at (26.46,6.0) {+26,46 ms: PWM en 0};
+  % B1 con 3 rebotes y luego estable
+  \draw[senal] (-22,5.0) -- (0,5.0) -- (0,5.42) -- (2,5.42) -- (2,5.0) -- (3,5.0) -- (3,5.42)
+    -- (4,5.42) -- (4,5.0) -- (5,5.0) -- (5,5.42) -- (6,5.42) -- (6,5.0) -- (7,5.0) -- (7,5.42)
+    -- (32,5.42);
+  \node[nota, anchor=east] at (-0.5,5.21) {3 rebotes de 1 ms};
+  % rafaga de 26 B
+  \draw[fill=amarilloclaro, draw=tinta] (1.19,4.0) rectangle (5.68,4.42);
+  \node[nota, anchor=west, text width=42mm] at (8,4.21) {ráfaga en t0 + 1 ms: \texttt{set frequency 2000} y \texttt{status} (26 B), un byte cada 179,8 \textmu{}s};
+  % CLI: una linea por vuelta
+  \fill[azul] (4.42,3.0) rectangle (4.72,3.42);
+  \fill[azul] (5.68,3.0) rectangle (5.98,3.42);
+  \node[nota, anchor=west, text width=42mm] at (8,3.21) {una línea por vuelta de \texttt{loop()}: respuesta 44 y 67 \textmu{}s después de cada terminador};
+  % antirrebote
+  \foreach \a/\b in {0/2, 3/4, 5/6, 7/26.46} {\draw[fill=grisclaro, draw=tinta] (\a,2.0) rectangle (\b,2.42);}
+  \draw[<->, draw=tinta] (7,2.6) -- (26.46,2.6) node[midway, above, nota] {20 ms contados con \texttt{millis()}};
+  \fill[tinta] (26.46,2.21) circle (1.4pt);
+  \node[nota, anchor=west] at (27,2.21) {1 pulsación};
+  % fade: un paso cada 20 ms hasta la pulsacion
+  \draw[gris] (-22,1.0) -- (26.46,1.0);
+  \foreach \t in {-18.87, 1.13, 21.46} {\draw[senal] (\t,1.0) -- (\t,1.45);}
+  \node[nota, anchor=south] at (-8.87,1.0) {paso cada 20 ms};
+  \node[nota, anchor=west] at (27,1.2) {detenido};
+  % PB5
+  \draw[fill=azulclaro, draw=tinta] (-22,0.0) rectangle (4.13,0.42);
+  \node[font=\tiny] at (-9,0.21) {PWM 1 kHz};
+  \draw[fill=grisclaro, draw=tinta] (4.13,0.0) rectangle (5.46,0.42);
+  \draw[fill=verdeclaro, draw=tinta] (5.46,0.0) rectangle (26.46,0.42);
+  \node[font=\tiny] at (16,0.21) {PWM 2 kHz};
+  \draw[senal] (26.46,0.0) -- (32,0.0);
+  \node[nota, anchor=west] at (27,0.21) {0 \%};
+  % eje de tiempo
+  \draw[->, draw=tinta] (-22,-0.3) -- (33,-0.3) node[right, nota] {ms};
+  \foreach \t/\e in {-20/$-20$, -10/$-10$, 0/t0, 10/+10, 20/+20, 30/+30}
+    {\draw[draw=tinta] (\t,-0.35) -- (\t,-0.25); \node[nota, anchor=north] at (\t,-0.35) {\e};}
+\end{tikzpicture}
+\caption{Superloop en el caso 14 (Renode, tiempo virtual medido): mientras B1 rebota y llegan
+dos comandos, cada tarea de \texttt{loop()} avanza un poco en cada vuelta. La CLI atiende cada
+línea apenas llega su terminador, el fade sigue con su paso de 20 ms y la pulsación se confirma
+una sola vez; el gris en PB5 es el periodo irregular del cambio de frecuencia.}
+\label{fig:superloop}
+\end{figure}

@@ -11,8 +11,10 @@ Verificar los firmwares del proyecto Redsiliente (nodo ESP32 y gateway STM32L072
 \item Describir cada conexión del sistema y su tipo.
 \item Documentar y probar la comunicación serie gateway $\rightarrow$ PC (LPUART1, 115200 8N1).
 \item Escribir en C la lógica que no depende del hardware y probarla en el PC.
+\item Explicar cómo se coordinan y temporizan las tareas del superloop sin bloquearse, y probarlo con eventos cercanos en el tiempo.
+\item Mostrar el camino de una entrada (comando o botón) hasta la salida observable y justificar una decisión técnica con evidencia.
 \item Clasificar los tipos de test de firmware y aplicar los que no requieren las placas.
-\item Reunir los resultados en una matriz de verificación separada en \emph{Test $\rightarrow$ Software} y \emph{Test $\rightarrow$ Firmware}.
+\item Reunir los resultados en una matriz de verificación separada en \emph{Test $\rightarrow$ Software} y \emph{Test $\rightarrow$ Firmware}, con casos normales y condiciones límite.
 \end{itemize}
 
 \section{Resumen}
@@ -34,7 +36,8 @@ Lógica del firmware STM32 pasada a \textbf{C} con pruebas en el PC & \texttt{fi
 \textbf{Librería del protocolo en C} (trama, HMAC-SHA256, ACK, línea UART) con pruebas & \texttt{protocolo/\allowbreak{}} & 6570 de 6570 verificaciones \\
 Prueba de la \textbf{comunicación UART} por pseudo-terminal a 115200 8N1 & \texttt{protocolo/\allowbreak{}tests/\allowbreak{}test\_\allowbreak{}uart\_\allowbreak{}pty.\allowbreak{}c} & 174 de 174 \\
 Diferencial contra el firmware original (privado, local) & no versionado & 16 000 de 16 000 iguales \\
-\textbf{Veredicto automático} de la simulación en Renode & \texttt{firmware/\allowbreak{}gateway\_\allowbreak{}cli\_\allowbreak{}pwm/\allowbreak{}sim/\allowbreak{}verificar\_\allowbreak{}simulacion.\allowbreak{}py} & PASA 12 / 12 casos verificables \\
+\textbf{Veredicto automático} de la simulación en Renode & \texttt{firmware/\allowbreak{}gateway\_\allowbreak{}cli\_\allowbreak{}pwm/\allowbreak{}sim/\allowbreak{}verificar\_\allowbreak{}simulacion.\allowbreak{}py} & PASA 13 / 13 casos verificables \\
+Prueba de \textbf{eventos cercanos en el tiempo} (fade, botón con rebotes y dos comandos en la misma ráfaga) & \texttt{firmware/\allowbreak{}gateway\_\allowbreak{}cli\_\allowbreak{}pwm/\allowbreak{}sim/\allowbreak{}concurrencia.\allowbreak{}resc} & 7 de 7 comprobaciones; 2 expectativas previas no cumplidas por el emulador (sec. 9.4) \\
 Compilación de los 3 firmwares sin advertencias & PlatformIO & OK (tamaños en la sec. 5) \\
 Este informe (md + PDF) & \texttt{docs/\allowbreak{}} & --- \\
 \bottomrule
@@ -84,6 +87,8 @@ Commits de esta rama (\texttt{feat/\allowbreak{}redsiliente-verificacion}):
 \end{xltabular}}
 
 
+Después, en la rama \texttt{feat/\allowbreak{}redsiliente-concurrencia}, se agregaron la sección de concurrencia (sec. 9) con el caso 14 en Renode, la sección de la entrada a la salida (sec. 14) y las etiquetas de caso normal y condición límite de la matriz (sec. 16).
+
 \section{Contraste con lo pedido}
 
 
@@ -98,12 +103,15 @@ Commits de esta rama (\texttt{feat/\allowbreak{}redsiliente-verificacion}):
 \textbf{Punto pedido} & \textbf{Qué había en el repo} & \textbf{Qué se agregó} & \textbf{Estado} \\
 \midrule\endhead
 Firmware -- 2 (ESP32, STM32): periféricos \#, líneas \#, entradas \# & Tablas de pines y periféricos sin conteos; el ESP32 fuera del repo & Conteos por firmware: periféricos, líneas de código y líneas de señal, entradas y salidas (sec. 5); script \texttt{tools/\allowbreak{}metricas\_\allowbreak{}firmware.\allowbreak{}py} & Cumplido \\
-Tipo de test de firmware & Simulación sin veredicto; pruebas de campo históricas & Clasificación de 8 tipos y cuáles se aplicaron (sec. 9) & Cumplido \\
+Tipo de test de firmware & Simulación sin veredicto; pruebas de campo históricas & Clasificación de 8 tipos y cuáles se aplicaron (sec. 10) & Cumplido \\
 Comunicación gateway -- UART & Formato descrito en el README & Contrato completo, librería C y prueba por pseudo-terminal 115200 8N1 (sec. 7) & Cumplido (falta captura real en Logic 2) \\
 Proyecto $\rightarrow$ C & Todo en C++/Arduino & Lógica de \texttt{gateway\_\allowbreak{}cli\_\allowbreak{}pwm} y protocolo en C11 con enlace C (sec. 8) & Cumplido \\
-Matriz de verificación (al final) con Test $\rightarrow$ Software y Test $\rightarrow$ Firmware & No existía & Sec. 14 & Cumplido \\
+Matriz de verificación (al final) con Test $\rightarrow$ Software y Test $\rightarrow$ Firmware & No existía & Sec. 16 & Cumplido \\
 Conexiones / tipo de conexiones & Diagrama y tablas de pines & Tabla de cada enlace con su tipo (sec. 6) & Cumplido \\
 Documento & README & Este informe en md y PDF & Cumplido \\
+Concurrencia: cómo se coordinan las tareas sin bloquearse, con una prueba de eventos cercanos & Una línea en el README: \texttt{loop()} cooperativo sin \texttt{delay()} & Tabla de tareas, tiempos y esperas, patrón del receptor LoRa y caso 14 en Renode con esperado y observado (sec. 9) & Cumplido (falta medir en la placa) \\
+Requisitos $\rightarrow$ pruebas con un caso normal y una condición límite & Matriz sin esa distinción & Etiquetas Normal / Límite / Concurrencia y por qué esos límites (sec. 16) & Cumplido \\
+De la entrada a la salida, con una decisión técnica justificada & Respuesta corta en el README del firmware (pregunta 8) & Camino de \texttt{set duty 50} y del botón con funciones y mediciones; antirrebote justificado; guion de demostración (sec. 14) & Cumplido (la demostración requiere la placa) \\
 \bottomrule
 \end{xltabular}}
 
@@ -227,7 +235,7 @@ MCO & RCC $\rightarrow$ PA8 & Reloj & Salida continua & Punto a punto & PCB $\ri
 \section{Comunicación gateway -- UART}
 
 \begin{itemize}
-\item \textbf{Periférico:} LPUART1 en PA2 (TX) / PA3 (RX), función alternativa AF6. En esta placa el \texttt{Serial} de STM32duino es LPUART1, no USART2 (los comentarios del firmware privado dicen USART2; ver sec. 10).
+\item \textbf{Periférico:} LPUART1 en PA2 (TX) / PA3 (RX), función alternativa AF6. En esta placa el \texttt{Serial} de STM32duino es LPUART1, no USART2 (los comentarios del firmware privado dicen USART2; ver sec. 11).
 \item \textbf{Formato:} 115200 baudios, 8 bits, sin paridad, 1 de parada. \texttt{BRR = 256$\cdot$32 MHz/\allowbreak{}115200 = 71111}.
 \item \textbf{Línea de datos:} la trama recibida por LoRa + \texttt{\textbar\allowbreak{}RSSI} + \texttt{\textbackslash{}r\textbackslash{}n}:
 \begin{lstlisting}
@@ -287,6 +295,117 @@ Decisión: la lógica que no depende del hardware se escribió en \textbf{C11} c
 
 Comprobación de que el paso a C \textbf{no cambió el comportamiento}: el firmware compila sin advertencias y, ejecutado en Renode, la salida de la terminal (\texttt{uart.\allowbreak{}txt}) es \textbf{idéntica byte a byte} a la de antes del cambio y PB5 tiene los mismos 1172 flancos en el mismo orden (desplazados entre 0,17 y 1,77 \textmu{}s de tiempo virtual).
 
+\section{Concurrencia: superloop cooperativo}
+\input{figura_superloop}
+
+Ninguno de los dos firmwares del STM32 usa un RTOS. Los dos son un \emph{superloop} cooperativo: \texttt{loop()} llama en orden a funciones de actualización; cada una revisa su estado, hace lo que corresponde en ese instante y devuelve el control sin esperar, comparando \texttt{millis()} con una marca de tiempo en lugar de usar \texttt{delay()}. En \texttt{gateway\_\allowbreak{}cli\_\allowbreak{}pwm} avanzan a la vez el antirrebote del botón, la recepción de líneas por la UART, la interpretación de comandos y el fade del PWM; la onda PWM la genera TIM3 por hardware y no ocupa la CPU.
+
+\subsection{Tareas de \texttt{loop()} en \texttt{gateway\_\allowbreak{}cli\_\allowbreak{}pwm}}
+
+
+{\scriptsize\setlength{\tabcolsep}{3.5pt}
+\begin{xltabular}{\textwidth}{@{}LLLLLLL@{}}
+\caption{Tareas del superloop de gateway\_cli\_pwm.}\\
+\toprule
+\textbf{Paso} & \textbf{Función} & \textbf{Cuándo actúa} & \textbf{Temporización} & \textbf{Lee} & \textbf{Escribe o entrega} & \textbf{¿Espera?} \\
+\midrule\endfirsthead
+\caption[]{Tareas del superloop de gateway\_cli\_pwm (continuación).}\\
+\toprule
+\textbf{Paso} & \textbf{Función} & \textbf{Cuándo actúa} & \textbf{Temporización} & \textbf{Lee} & \textbf{Escribe o entrega} & \textbf{¿Espera?} \\
+\midrule\endhead
+1 & \texttt{button\_\allowbreak{}task(now\_\allowbreak{}ms)} $\rightarrow$ \texttt{button\_\allowbreak{}fsm\_\allowbreak{}step()} & Cada vuelta & Antirrebote: \texttt{now\_\allowbreak{}ms - state\_\allowbreak{}since\_\allowbreak{}ms \textgreater{}= 20} (resta sin signo, tolera la vuelta de \texttt{millis()}) & PB2 (\texttt{digitalRead}) & Estado y contadores de \texttt{ButtonFsm}; devuelve \texttt{true} una vez por pulsación & No \\
+2 & \texttt{application\_\allowbreak{}on\_\allowbreak{}button\_\allowbreak{}press()} & Solo si el paso 1 devolvió \texttt{true} & En la misma vuelta & Modo y nivel & Nivel siguiente (o LEVEL 0 \% desde MANUAL o FADE) $\rightarrow$ \texttt{pwm\_\allowbreak{}set\_\allowbreak{}duty\_\allowbreak{}permille()} $\rightarrow$ CCR2 & No \\
+3 & \texttt{serial\_\allowbreak{}task(\&line)} $\rightarrow$ \texttt{line\_\allowbreak{}buffer\_\allowbreak{}feed()} & Cada vuelta & Consume lo que dejó la ISR del LPUART1 y vuelve en el primer terminador & Buffer RX del core (64 B) & \texttt{LineBuffer} (64 caracteres + \texttt{'\textbackslash{}0'}) y eco & Solo si el buffer TX está lleno (sec. 9.2) \\
+4 & \texttt{cli\_\allowbreak{}process\_\allowbreak{}line()} + \texttt{cli\_\allowbreak{}print\_\allowbreak{}prompt()} (o \texttt{cli\_\allowbreak{}report\_\allowbreak{}overflow()}) & Con \texttt{SERIAL\_\allowbreak{}LINE\_\allowbreak{}READY} (u \texttt{OVERFLOW}) & Una línea por vuelta & La línea & \texttt{application\_\allowbreak{}*}, \texttt{pwm\_\allowbreak{}*}, \texttt{system\_\allowbreak{}clock\_\allowbreak{}set\_\allowbreak{}mco()}; respuesta con \texttt{serial\_\allowbreak{}printf()} & Sí: respuestas de más de 63 B y \texttt{radio} (sec. 9.2) \\
+5 & \texttt{application\_\allowbreak{}task(now\_\allowbreak{}ms)} & Cada vuelta; solo actúa en FADE & \texttt{now\_\allowbreak{}ms - g\_\allowbreak{}last\_\allowbreak{}fade\_\allowbreak{}step\_\allowbreak{}ms \textgreater{}= 20} $\rightarrow$ $\pm$1 \% de brillo & Modo, brillo, sentido & \texttt{pwm\_\allowbreak{}set\_\allowbreak{}duty\_\allowbreak{}permille()} $\rightarrow$ CCR2 & No \\
+\bottomrule
+\end{xltabular}}
+
+
+\texttt{now\_\allowbreak{}ms = millis()} se lee una sola vez al empezar la vuelta y lo usan los pasos 1 y 5.
+
+\textbf{Interrupciones.} El firmware no tiene ISR propias: el botón se lee por sondeo (sin EXTI) y TIM3 genera el PWM sin interrupciones (\texttt{HardwareTimer} solo las habilita si se le adjunta una función de \emph{callback}, y no se adjunta ninguna). Corren dos ISR del core STM32duino: \textbf{SysTick}, cada 1 ms, que avanza el contador de \texttt{millis()}, y la del \textbf{LPUART1} (\texttt{RNG\_\allowbreak{}LPUART1\_\allowbreak{}IRQHandler}), que guarda cada byte recibido en un buffer circular de 64 B y saca los bytes del buffer de transmisión, también de 64 B. Esos dos buffers y el contador de ticks son lo único que se comparte con una interrupción, y los maneja el core.
+
+\textbf{Cómo pasan los eventos.} Los módulos no comparten variables globales; \texttt{main.\allowbreak{}cpp} los enlaza. \texttt{button\_\allowbreak{}task()} devuelve un \texttt{bool} y \texttt{main} llama a \texttt{application\_\allowbreak{}on\_\allowbreak{}button\_\allowbreak{}press()}; \texttt{serial\_\allowbreak{}task()} devuelve un puntero a la línea, válido hasta la siguiente llamada, y \texttt{main} se lo pasa a \texttt{cli\_\allowbreak{}process\_\allowbreak{}line()}; la CLI llama a \texttt{application} y a \texttt{pwm}. El duty solo lo escribe \texttt{application} mediante \texttt{pwm\_\allowbreak{}set\_\allowbreak{}duty\_\allowbreak{}permille()}; \texttt{set frequency} recalcula CCR con el duty pedido y \texttt{pwm on/\allowbreak{}off} solo cambia el modo de la salida. Como todo corre en un único hilo, no hay carreras entre tareas, y el orden dentro de la vuelta es fijo: botón $\rightarrow$ línea $\rightarrow$ fade. Si una pulsación saca al fade de su modo, \texttt{application\_\allowbreak{}task()} de esa misma vuelta ya no da otro paso.
+
+\subsection{Qué puede esperar y cuánto}
+
+
+{\footnotesize\setlength{\tabcolsep}{3.5pt}
+\begin{xltabular}{\textwidth}{@{}LLLL@{}}
+\caption{Esperas dentro de loop() de gateway\_cli\_pwm.}\\
+\toprule
+\textbf{Causa} & \textbf{Dónde} & \textbf{Duración} & \textbf{Origen del dato} \\
+\midrule\endfirsthead
+\caption[]{Esperas dentro de loop() de gateway\_cli\_pwm (continuación).}\\
+\toprule
+\textbf{Causa} & \textbf{Dónde} & \textbf{Duración} & \textbf{Origen del dato} \\
+\midrule\endhead
+Comando \texttt{radio} & \texttt{radio\_\allowbreak{}probe\_\allowbreak{}read()}: esperas de 5 ms, 0,2 ms y 6 ms con \texttt{delay()} & $\approx$ 11 ms, más la impresión de su respuesta & Código \\
+Respuesta de más de 63 B & \texttt{Uart::write()} del core espera mientras el buffer TX de 64 B está lleno & (N $-$ 63) $\times$ 86,8 \textmu{}s, con N = bytes de la respuesta y el prompt: \texttt{help} 1054 B $\rightarrow$ 86 ms; \texttt{mco on} 448 B $\rightarrow$ 33 ms; \texttt{clock} 429 B $\rightarrow$ 32 ms; \texttt{status} 271 B $\rightarrow$ 18 ms; \texttt{timer} 174 B $\rightarrow$ 9,6 ms; \texttt{radio} 138 B $\rightarrow$ 6,5 ms; \texttt{button} 106 B $\rightarrow$ 3,7 ms; \texttt{set frequency} 78--79 B $\rightarrow$ 1,4 ms; el resto cabe en el buffer & Calculado para la placa con los bytes de \texttt{uart.\allowbreak{}txt} \\
+Arranque & \texttt{button\_\allowbreak{}init()}: espera de 50 \textmu{}s & 50 \textmu{}s, solo en \texttt{setup()} & Código \\
+Cualquier otra vuelta & --- & Microsegundos: en Renode la CLI respondió 44 y 67 \textmu{}s después del terminador de cada línea & Medido (caso 14) \\
+\bottomrule
+\end{xltabular}}
+
+
+\textbf{Peor caso del lazo.} En la placa lo fija \texttt{help} ($\approx$ 86 ms, calculado), no \texttt{radio}. Mientras dura, el botón no se muestrea: una pulsación se cuenta igual si dura más que la espera más 20 ms, pero se confirma más tarde. El paso del fade se atrasa y no se recupera (\texttt{g\_\allowbreak{}last\_\allowbreak{}fade\_\allowbreak{}step\_\allowbreak{}ms = now\_\allowbreak{}ms}), así que ese ciclo de 4 s se alarga. Los bytes que lleguen los guarda la ISR, que admite 63 ($\approx$ 5,5 ms de línea continua a 115 200 baudios): escribiendo a mano no se llena, pero pegar más de 63 B mientras se imprime \texttt{help} perdería caracteres. Renode no muestra estas esperas porque su LPUART transmite sin tiempo de línea (sec. 9.4).
+
+\subsection{El receptor LoRa (\texttt{gateway\_\allowbreak{}receiver})}
+
+El firmware del gateway en producción (repositorio privado; aquí solo se describe) usa el mismo patrón, con una interrupción real:
+
+
+{\footnotesize\setlength{\tabcolsep}{3.5pt}
+\begin{xltabular}{\textwidth}{@{}LLLL@{}}
+\caption{Pasos de loop() en gateway\_receiver.}\\
+\toprule
+\textbf{Paso} & \textbf{Qué hace} & \textbf{Temporización} & \textbf{¿Espera?} \\
+\midrule\endfirsthead
+\caption[]{Pasos de loop() en gateway\_receiver (continuación).}\\
+\toprule
+\textbf{Paso} & \textbf{Qué hace} & \textbf{Temporización} & \textbf{¿Espera?} \\
+\midrule\endhead
+ISR de DIO0 (EXTI, PB4) & Solo pone en \texttt{true} una bandera \texttt{volatile}; no toca SPI ni \texttt{Serial} & Flanco de RxDone del SX1276 & No \\
+\texttt{update()} de \texttt{LoRaReceiver} & Máquina POWER\_UP\_TCXO $\rightarrow$ INIT\_RADIO $\rightarrow$ START\_RX $\rightarrow$ LISTENING (y ERROR\_BACKOFF). En LISTENING, si la bandera está puesta, la borra con las interrupciones deshabilitadas, lee el FIFO por SPI a una cola circular de 4 paquetes (llena: descarta el más viejo y cuenta \texttt{queueOverflows}) y vuelve a recepción continua & TCXO 5 ms y reintento a los 2 s, con \texttt{millis()} & Solo \texttt{begin()} de RadioLib, al arrancar o tras un error \\
+Vaciar la cola: \texttt{process()} de \texttt{MessageProcessor} & Valida los 10 campos, reenvía \texttt{trama\textbar\allowbreak{}RSSI} por \texttt{Serial} y, si la firma es correcta, transmite el ACK & Por paquete & Sí: \texttt{sendFrame()} $\rightarrow$ \texttt{transmit()} espera el fin del ACK en el aire ($\approx$ 61,7 ms para 23 B, calculado en la sec. 5 del README) \\
+Errores de CRC & Si el contador cambió, destello rojo & Cada vuelta & No \\
+\texttt{update()} de \texttt{MessageProcessor} & Nodo sin tramas más de 660 s $\rightarrow$ OFFLINE; estadísticas cada 30 s & \texttt{millis()} & No \\
+\texttt{update()} de \texttt{StatusLed} & LD1 40 ms por trama válida, LD4 200 ms por error, LD3 a 1 Hz escuchando y a 5 Hz en error & \texttt{millis()} & No \\
+\bottomrule
+\end{xltabular}}
+
+
+Mientras transmite el ACK la radio no escucha: una trama que llegue en esos $\approx$ 62 ms se pierde y el nodo la reintenta (hasta 3 intentos, cada uno con 1,5 s de espera del ACK). Para no perder una trama ya recibida, \texttt{sendFrame()} la pasa a la cola antes de transmitir, y al terminar borra la bandera que la ISR levantó por TxDone (en transmisión, DIO0 indica TxDone). La línea de datos que se reenvía al PC (57 B) cabe en el buffer TX de 64 B del mismo core.
+
+\subsection{Prueba con eventos cercanos en el tiempo (caso 14)}
+
+\texttt{sim/\allowbreak{}concurrencia.\allowbreak{}resc} ejecuta el \texttt{.\allowbreak{}elf} en Renode con \texttt{fade gamma} en curso. En t0 B1 se pulsa con 3 rebotes de 1 ms; en t0 + 1 ms llegan \texttt{set frequency 2000} y \texttt{status} en una misma ráfaga de 26 B, y B1 queda estable en t0 + 7 ms; luego se suelta con un rebote. Una sonda registra PB5 y cada byte que transmite el LPUART1 con el tiempo virtual. Lo esperado se escribió a partir del código \textbf{antes} de ejecutar el escenario, y \texttt{verificar\_\allowbreak{}simulacion.\allowbreak{}py} decide.
+
+
+{\footnotesize\setlength{\tabcolsep}{3.5pt}
+\begin{xltabular}{\textwidth}{@{}LLLL@{}}
+\caption{Caso 14: esperado antes de correr y observado en Renode.}\\
+\toprule
+\textbf{\#} & \textbf{Esperado} & \textbf{Observado} & \textbf{Estado} \\
+\midrule\endfirsthead
+\caption[]{Caso 14: esperado antes de correr y observado en Renode (continuación).}\\
+\toprule
+\textbf{\#} & \textbf{Esperado} & \textbf{Observado} & \textbf{Estado} \\
+\midrule\endhead
+14.1 & Los dos comandos se atienden en orden, una línea por vuelta, sin perder caracteres & Eco completo de los dos, en orden; respuesta exacta a \texttt{set frequency 2000} & \pasa{} \\
+14.2 & \texttt{status} durante el antirrebote: \texttt{Mode: fade}, \texttt{DEBOUNCE\_\allowbreak{}PRESS}, \texttt{presses: 0}, 2000 Hz & Igual; brillo 31 \%, duty 7,6 \% (CCR = 1216) & \pasa{} \\
+14.3 & Respuestas antes de 1 ms desde la inyección & No se cumplió: 3,466 y 5,183 ms, porque Renode entregó un byte cada 179,8 \textmu{}s. Desde el terminador de cada línea: 44 y 67 \textmu{}s & PASA con criterio revisado \\
+14.4 & 1 ms $\rightarrow$ 500 \textmu{}s con a lo sumo 1 periodo irregular, antes de 1 ms desde la inyección & 999,97 $\rightarrow$ 499,97 \textmu{}s con 1 periodo irregular de 1,33 ms. La latencia no se cumplió: 4,459 ms desde la inyección, 1,037 ms desde el terminador (el modelo completa un periodo con el ARR anterior) & PASA con criterio revisado \\
+14.5 & El fade sigue dando pasos cada 20 ms $\pm$ 1 ms durante los eventos & 6 pasos a 19,999--20,331 ms, 2 de ellos durante los eventos; sin paso extra al cambiar a 2 kHz & \pasa{} \\
+14.6 & PWM en 0 entre 19,0 y 20,6 ms después del último rebote & 19,458 ms; ningún flanco después & \pasa{} \\
+14.7 & 10 flancos $\rightarrow$ 1 pulsación y 4 rebotes; estado final LEVEL 0 \% & Igual & \pasa{} \\
+\bottomrule
+\end{xltabular}}
+
+
+Las tareas avanzaron sin bloquearse entre sí: mientras llegaban los bytes y rebotaba B1, el lazo contó los 10 flancos (no se perdió ninguno), atendió cada línea en decenas de microsegundos y el fade mantuvo su ritmo de 20 ms hasta que la pulsación lo detuvo. Las dos expectativas que no se cumplieron suponían que Renode entrega la ráfaga de una vez y que el periodo nuevo empieza al ejecutar \texttt{refresh()}; ninguna de las dos cosas depende del firmware, y el veredicto mide desde el terminador de cada línea (detalle en la sec. 12 del README del firmware y en \texttt{veredicto.\allowbreak{}md}). En la placa la impresión de \texttt{status} (271 B) detendría el lazo $\approx$ 18 ms (sec. 9.2); eso se observa en la demostración de la sec. 14.4.
+
 \section{Tipos de test de firmware}
 \input{figura_tests}
 
@@ -306,7 +425,7 @@ Integración de comunicación & Enlace serie real del SO (tty) con la librería 
 Cruce con referencia & Resultados contra una implementación independiente & Python \texttt{hashlib}/\texttt{hmac} & \textbf{Sí} \\
 Diferencial & La reimplementación C contra el firmware original & g++ + stubs de Arduino & \textbf{Sí} (local) \\
 Compilación / estático & Que compila para el MCU real, sin advertencias, y cabe en memoria & PlatformIO \texttt{-Wall} & \textbf{Sí} --- 3 firmwares \\
-Simulación (emulador) & El \texttt{.\allowbreak{}elf} real corriendo en un STM32L072 emulado & Renode 1.17.1 + veredicto automático & \textbf{Sí} --- 12 / 12 \\
+Simulación (emulador) & El \texttt{.\allowbreak{}elf} real corriendo en un STM32L072 emulado & Renode 1.17.1 + veredicto automático & \textbf{Sí} --- 13 / 13, incluidos los eventos cercanos en el tiempo \\
 \emph{Hardware in the loop} & Señales en la placa: PWM, MCO, UART, SPI & Saleae Logic 2 & \textbf{Pendiente} (requiere placas) \\
 Prueba de campo & Sistema completo con las 3 placas & Placas + PC & Histórica (README sec. 9) \\
 \bottomrule
@@ -328,13 +447,15 @@ Al contrastar nodo, gateway, PC y documentación (evidencia en \texttt{protocolo
 \item \texttt{SEQ} con ceros a la izquierda: el gateway lo acepta y lo devuelve en el ACK, el nodo no lo reconocería (latente).
 \item \texttt{SEQ} \textgreater{} 2\textsuperscript{3}\textsuperscript{1}$-$1 satura en \texttt{strtol} del STM32 (contador de 32 bits sin signo en el nodo).
 \item El contrato dice \textasciitilde{}65 B por trama; las reales miden 51--52 B.
-\item Los comentarios del gateway privado dicen USART2; el \texttt{Serial} real es LPUART1.
+\item Los comentarios del gateway privado dicen USART2; el \texttt{Serial} real es LPUART1. Lo mismo pasa en \texttt{serial\_\allowbreak{}line.\allowbreak{}h} y \texttt{serial\_\allowbreak{}line.\allowbreak{}cpp} de \texttt{gateway\_\allowbreak{}cli\_\allowbreak{}pwm}.
+\item \texttt{cli.\allowbreak{}h} dice que ningún comando bloquea más de unos milisegundos, y el README del firmware decía que la única espera era \texttt{radio}. Con el buffer de transmisión de 64 B del core, en la placa \texttt{help} detiene el lazo $\approx$ 86 ms y \texttt{clock} $\approx$ 32 ms (calculado, sec. 9.2). Se corrigió el README; el comentario del código queda igual porque esta rama no cambia el firmware.
 \end{enumerate}
 
 \section{Pendientes y limitaciones}
 
 \begin{itemize}
 \item \textbf{Captura con Logic 2 sobre las placas} (PWM, MCO 2 MHz, UART, SPI del nodo): pendiente.
+\item \textbf{Tiempos del lazo en la placa:} la espera por respuestas largas (\texttt{help}, \texttt{status}) y el inicio del periodo nuevo tras \texttt{set frequency} (en Renode el TIM3 completa un periodo con el ARR anterior) están calculados, no medidos; la demostración de la sec. 14.4 requiere la placa.
 \item Renode no modela el \textbf{MCO}, el \textbf{SX1276} ni los canales internos del \textbf{ADC}: casos 11--13 quedan \emph{no verificables en emulador}.
 \item \texttt{pwm\_\allowbreak{}simulado.\allowbreak{}png} es la figura anterior al paso a C (no hay \texttt{matplotlib} en el PC); las mediciones numéricas sí son nuevas.
 \item El código del nodo ESP32 y del receptor LoRa es \textbf{privado}: aquí solo hay su contrato reimplementado en C; la compilación y el diferencial contra ese código se hicieron localmente.
@@ -347,9 +468,82 @@ cd redsiliente-lora
 make -C firmware/gateway_cli_pwm/test/host                 # pruebas de la lógica STM32 en C
 make -C protocolo test                                     # protocolo, UART por pty, cruce con Python
 (cd firmware/gateway_cli_pwm && pio run)                   # compilación para el STM32L072
-python3 firmware/gateway_cli_pwm/sim/correr_simulacion.py --renode <ruta>/renode   # simulación + veredicto
+python3 firmware/gateway_cli_pwm/sim/correr_simulacion.py --renode <ruta>/renode   # casos 1-14 + veredicto
+python3 firmware/gateway_cli_pwm/sim/correr_simulacion.py --renode <ruta>/renode --escenario concurrencia   # solo el caso 14
 python3 tools/metricas_firmware.py firmware/gateway_cli_pwm protocolo             # líneas de código
 \end{lstlisting}
+
+\section{De la entrada a la salida}
+
+Se sigue una orden desde el teclado del PC hasta el LED, y una pulsación desde B1 hasta el LED, con las funciones que intervienen y lo medido.
+
+\subsection{\texttt{set duty 50}: del terminal a PB5}
+
+\begin{enumerate}
+\item \textbf{Terminal del PC.} Se escribe \texttt{set duty 50} y Enter; \texttt{pio device monitor} envía \texttt{set duty 50\textbackslash{}r\textbackslash{}n} (13 B; \texttt{monitor\_\allowbreak{}eol = CRLF} en \texttt{platformio.\allowbreak{}ini}).
+\item \textbf{USB $\rightarrow$ ST-LINK V2-1 $\rightarrow$ PA3.} El ST-LINK presenta un puerto COM virtual y reenvía los bytes por su UART a \textbf{PA3 (LPUART1\_RX, AF6)} a 115 200 8N1: 86,8 \textmu{}s por byte, $\approx$ 1,04 ms hasta el \texttt{\textbackslash{}r}.
+\item \textbf{ISR del LPUART1 (core).} Cada byte entra por \texttt{RNG\_\allowbreak{}LPUART1\_\allowbreak{}IRQHandler} y \texttt{Uart::\_\allowbreak{}rx\_\allowbreak{}complete\_\allowbreak{}irq()} lo guarda en el buffer circular de 64 B. \texttt{loop()} no espera la línea: sigue con las demás tareas.
+\item \texttt{serial\_\allowbreak{}task()} (\texttt{serial\_\allowbreak{}line.\allowbreak{}cpp}) saca los bytes con \texttt{Serial.\allowbreak{}read()} y se los da a \texttt{line\_\allowbreak{}buffer\_\allowbreak{}feed()} (\texttt{line\_\allowbreak{}buffer.\allowbreak{}c}), que los acumula y pide su eco. Con el \texttt{\textbackslash{}r} devuelve \texttt{LINE\_\allowbreak{}BUFFER\_\allowbreak{}READY} (el \texttt{\textbackslash{}n} que sigue se descarta) y \texttt{serial\_\allowbreak{}task()} entrega \texttt{"set duty 50"}.
+\item \texttt{cli\_\allowbreak{}process\_\allowbreak{}line()} (\texttt{cli.\allowbreak{}cpp}): \texttt{cli\_\allowbreak{}tokenize()} (\texttt{cli\_\allowbreak{}parse.\allowbreak{}c}) la parte en \texttt{set}, \texttt{duty} y \texttt{50}; la tabla \texttt{COMMANDS} lleva a \texttt{cmd\_\allowbreak{}set()} $\rightarrow$ \texttt{set\_\allowbreak{}duty()}, y \texttt{cli\_\allowbreak{}parse\_\allowbreak{}uint()} comprueba que sean solo dígitos y que el valor no pase de 100.
+\item \texttt{application\_\allowbreak{}set\_\allowbreak{}duty\_\allowbreak{}percent(50)} (\texttt{application.\allowbreak{}c}) pasa a modo MANUAL y llama a \texttt{pwm\_\allowbreak{}set\_\allowbreak{}duty\_\allowbreak{}permille(500)} (\texttt{pwm.\allowbreak{}cpp}), que calcula el valor de comparación con \texttt{pwm\_\allowbreak{}compare\_\allowbreak{}for()} (\texttt{pwm\_\allowbreak{}timing.\allowbreak{}c}) y lo escribe con \texttt{setCaptureCompare()} en el registro \textbf{CCR2 de TIM3}.
+\item \textbf{TIM3.} CCR2 tiene \emph{preload} (OC2PE = 1; el firmware escribe CCMR1 = 0x6800): el valor nuevo se carga en el siguiente evento de actualización, al empezar un periodo, así que no hay pulsos cortados. En PWM modo 1 la salida está en alto mientras \texttt{CNT \textless{} CCR2} y sale por \textbf{PB5 (AF4, TIM3\_CH2)} al \textbf{LED LD1} y al pin D4 del conector Arduino.
+\item \textbf{Respuesta.} \texttt{cmd\_\allowbreak{}duty()} relee PSC, ARR y CCR2 de los registros (\texttt{pwm\_\allowbreak{}get\_\allowbreak{}status()}) e imprime \texttt{OK, applied Duty cycle: 50.\allowbreak{}0 \% = 32000 /\allowbreak{} (63999 + 1)}; los bytes pasan por el buffer TX del core a \textbf{PA2 (LPUART1\_TX)} $\rightarrow$ ST-LINK $\rightarrow$ USB $\rightarrow$ terminal, y \texttt{cli\_\allowbreak{}print\_\allowbreak{}prompt()} escribe \texttt{\textgreater{} }.
+\end{enumerate}
+
+\textbf{Resultado medido (Renode, caso 4, a 500 Hz).} La terminal muestra exactamente esa respuesta y PB5 pasa de estar fijo en 0 a un periodo de 2,0000 ms con 1000,00 \textmu{}s en alto (50,00 \%, 7 ciclos). El primer pulso empieza 2,276 ms después de escribir la orden en el LPUART emulado: ese tiempo incluye la llegada byte a byte de la línea, el proceso (44--67 \textmu{}s desde el terminador en el caso 14) y la espera hasta el inicio del siguiente periodo de 2 ms. En la placa la cota es la misma: llegada de la línea ($\approx$ 1,04 ms), proceso y a lo sumo un periodo PWM.
+
+\subsection{Botón B1: del pulsador al LED}
+
+\begin{enumerate}
+\item B1 cambia el nivel de \textbf{PB2} (GPIO de entrada; no hay EXTI).
+\item \texttt{button\_\allowbreak{}task()} (\texttt{button.\allowbreak{}cpp}) lee \texttt{digitalRead(PB2)} en cada vuelta y se lo pasa a \texttt{button\_\allowbreak{}fsm\_\allowbreak{}step()} (\texttt{button\_\allowbreak{}fsm.\allowbreak{}c}): RELEASED $\rightarrow$ DEBOUNCE\_PRESS $\rightarrow$ (20 ms estable) PRESSED; un cambio antes de los 20 ms vuelve al estado previo y cuenta un rebote.
+\item Al confirmar, la función devuelve \texttt{true} una sola vez y \texttt{main} llama a \texttt{application\_\allowbreak{}on\_\allowbreak{}button\_\allowbreak{}press()}: siguiente nivel de \texttt{BRIGHTNESS\_\allowbreak{}LEVELS} (0, 20, 40, 60, 80, 100 \%), o LEVEL 0 \% si estaba en MANUAL o FADE.
+\item \texttt{brightness\_\allowbreak{}to\_\allowbreak{}duty\_\allowbreak{}permille()} (\texttt{brightness.\allowbreak{}c}, gamma 2.2) da el duty y \texttt{pwm\_\allowbreak{}set\_\allowbreak{}duty\_\allowbreak{}permille()} lo escribe en CCR2 $\rightarrow$ PB5 $\rightarrow$ LD1.
+\end{enumerate}
+
+Medido en Renode: en el caso 9, 8 flancos con 3 rebotes dan 1 pulsación y el brillo pasa de 0 a 20 \% (duty 2,90 \%, 29,00 \textmu{}s de 999,97 \textmu{}s); en el caso 14, 10 flancos con 4 rebotes y dos comandos en medio dan 1 pulsación, y PB5 deja de pulsar 19,458 ms después del último rebote.
+
+\subsection{Decisión justificada: antirrebote sin \texttt{delay()}}
+
+\textbf{Decisión.} El antirrebote es una máquina de estados que se consulta en cada vuelta y mide 20 ms con \texttt{millis()}; no usa \texttt{delay()} ni una interrupción por flanco.
+
+\textbf{Alternativas descartadas.} Esperar con \texttt{delay(20)} al detectar un cambio detiene todo el lazo al menos 20 ms por pulsación, y más con cada rebote: en ese tiempo no se atiende la CLI ni avanza el fade. Una interrupción por flanco recibe también cada rebote y de todos modos necesita medir el tiempo.
+
+\textbf{Evidencia.}
+
+\begin{itemize}
+\item \emph{Código:} \texttt{button\_\allowbreak{}fsm\_\allowbreak{}step()} solo compara \texttt{now\_\allowbreak{}ms - state\_\allowbreak{}since\_\allowbreak{}ms \textgreater{}= BUTTON\_\allowbreak{}DEBOUNCE\_\allowbreak{}MS} y vuelve; un rebote durante DEBOUNCE\_PRESS cuenta en \texttt{rejected\_\allowbreak{}bounces} y regresa a RELEASED.
+\item \emph{Prueba en el PC:} \texttt{test\_\allowbreak{}button\_\allowbreak{}fsm.\allowbreak{}c} reproduce la secuencia de la simulación (8 flancos $\rightarrow$ 1 pulsación, 3 rebotes), mantiene el botón 1 min sin eventos extra y prueba la vuelta de \texttt{millis()} (SW-03).
+\item \emph{Medición en Renode (caso 14):} con el antirrebote en curso, la CLI respondió 44 y 67 \textmu{}s después de cada terminador, el fade siguió dando pasos cada 19,999 ms y la pulsación se confirmó una sola vez; el PWM quedó en 0 a 19,458 ms del último rebote, dentro de lo que predice el código (19 a 20 ms, más hasta un periodo PWM).
+\end{itemize}
+
+\subsection{Guion de demostración en vivo}
+
+\begin{center}\fcolorbox{borde}{azulclaro}{\parbox{0.92\textwidth}{\small Requiere la placa B-L072Z-LRWAN1 conectada por CN7 y, para los tiempos, el analizador lógico (montaje de la sec. 10 del README del firmware). No se ejecutó para este informe: queda PENDIENTE (hardware).}}\end{center}
+
+
+{\footnotesize\setlength{\tabcolsep}{3.5pt}
+\begin{xltabular}{\textwidth}{@{}LLL@{}}
+\caption{Guion de demostración en la placa.}\\
+\toprule
+\textbf{Paso} & \textbf{Qué hacer} & \textbf{Qué se debe observar} \\
+\midrule\endfirsthead
+\caption[]{Guion de demostración en la placa (continuación).}\\
+\toprule
+\textbf{Paso} & \textbf{Qué hacer} & \textbf{Qué se debe observar} \\
+\midrule\endhead
+1 & \texttt{pio run -t upload} y \texttt{pio device monitor} & \texttt{Redsiliente gateway - CLI/\allowbreak{}PWM (B-L072Z-LRWAN1)} y el prompt \texttt{\textgreater{} } \\
+2 & \texttt{status} & \texttt{System clock: 32000000 Hz (PLL)}, \texttt{TIM3 CH2}, \texttt{1000.\allowbreak{}000 Hz}, duty \texttt{0.\allowbreak{}0 \%} \\
+3 & \texttt{set frequency 500} y \texttt{set duty 50} & \texttt{OK, applied .\allowbreak{}.\allowbreak{}.\allowbreak{}}; LD1 a media intensidad; en Logic 2 (D0 = PB5) periodo de 2 ms y 1 ms en alto \\
+4 & \texttt{fade gamma} & LD1 sube y baja en 4 s \\
+5 & Durante el fade, pulsar B1 y enseguida escribir \texttt{set frequency 2000} & La pulsación detiene el fade (LD1 apagado, LEVEL 0 \%); la orden responde \texttt{OK, applied PWM frequency: 2000.\allowbreak{}000 Hz .\allowbreak{}.\allowbreak{}.\allowbreak{}} \\
+6 & \texttt{button} & \texttt{valid presses} sube en 1 por pulsación aunque \texttt{Raw edges} suba más (rebotes reales) \\
+7 & Pulsar B1 varias veces & Brillo 0 $\rightarrow$ 20 $\rightarrow$ 40 $\rightarrow$ 60 $\rightarrow$ 80 $\rightarrow$ 100 $\rightarrow$ 0 \% \\
+8 & \texttt{fade gamma} y luego \texttt{help}, con D1 = PA2 en Logic 2 & $\approx$ 91 ms de texto en PA2 (1054 B); en D0, un intervalo entre cambios de duty $\approx$ 86 ms más largo (espera de la sec. 9.2, calculada) \\
+9 & \texttt{set duty 150} y \texttt{hola} & Mensajes de error; el PWM no cambia \\
+\bottomrule
+\end{xltabular}}
+
 
 \section{Conclusiones}
 
@@ -357,14 +551,19 @@ python3 tools/metricas_firmware.py firmware/gateway_cli_pwm protocolo           
 \item La lógica del firmware STM32 que no depende del hardware quedó en C y se prueba en el PC en segundos: 54 pruebas y 439 verificaciones sin fallas. Al ejecutar el firmware en Renode, la salida es idéntica a la de antes del cambio, así que el paso a C no alteró el comportamiento.
 \item El contrato nodo $\rightarrow$ gateway $\rightarrow$ PC quedó escrito en una librería C y comprobado de tres formas independientes: vectores normativos (FIPS 180-4, RFC 4231), cruce con Python (6100 casos) y diferencial contra el firmware original (16 000 casos), todas sin diferencias.
 \item La comunicación gateway--UART se probó a 115200 8N1 sobre un pseudo-terminal real del sistema operativo, con las líneas de datos y de diagnóstico que escribe el gateway.
-\item La simulación pasó de registrar salidas a dar un veredicto automático con tolerancias explícitas: 12 de 12 casos verificables pasan.
-\item Contrastar el código con la documentación reveló 11 inconsistencias, entre ellas un ejemplo de ACK con la firma equivocada y una política distinta para tramas con firma inválida en el gateway y en el backend.
-\item Lo que falta depende del hardware: la captura con Logic 2 sobre las placas y la verificación del MCO, el SX1276 y el ADC, que el emulador no modela.
+\item La simulación pasó de registrar salidas a dar un veredicto automático con tolerancias explícitas: 13 de 13 casos verificables pasan, incluido el de eventos cercanos en el tiempo.
+\item Los firmwares del STM32 son superloops cooperativos sin RTOS. En el caso 14 (Renode), con el fade en curso, una pulsación con 4 rebotes y dos comandos en la misma ráfaga, el firmware contó una sola pulsación, respondió cada línea 44--67 \textmu{}s después de su terminador y el fade mantuvo sus pasos de 20 ms. Dos expectativas escritas antes de correr no se cumplieron por el emulador (bytes recibidos cada 179,8 \textmu{}s y un periodo extra del timer tras \texttt{refresh()}), y quedan documentadas.
+\item En la placa, la espera más larga del lazo no es la de \texttt{radio} sino imprimir respuestas largas con el buffer de 64 B del core (\texttt{help} $\approx$ 86 ms, calculado); queda por medir.
+\item La matriz marca casos de operación normal (500 Hz al 50 \%, sesión UART) y condiciones límite (1 Hz y 100 kHz, línea de 64 y 65 caracteres, trama de 255 B, rebotes de menos de 20 ms).
+\item Contrastar el código con la documentación reveló 12 inconsistencias, entre ellas un ejemplo de ACK con la firma equivocada y una política distinta para tramas con firma inválida en el gateway y en el backend.
+\item Lo que falta depende del hardware: la captura con Logic 2 sobre las placas, la verificación del MCO, el SX1276 y el ADC, que el emulador no modela, y la medición de los tiempos del lazo.
 \end{itemize}
 
 \section{Matriz de verificación}
 
-Métodos: \textbf{I} inspección, \textbf{A} análisis, \textbf{D} demostración, \textbf{P} prueba.
+Métodos: \textbf{I} inspección, \textbf{A} análisis, \textbf{D} demostración, \textbf{P} prueba. Etiquetas en la columna Requisito: \textbf{Normal} = caso de operación normal; \textbf{Límite} = condición límite; \textbf{Concurrencia} = eventos cercanos en el tiempo (sec. 9.4).
+
+\textbf{Por qué esos límites.} 1 Hz y 100 kHz son los extremos que acepta \texttt{set frequency}: en 1 Hz el timer de 16 bits necesita prescaler (PSC = 488) y la frecuencia ya no es exacta (0,99998 Hz); en 100 kHz quedan 320 cuentas por periodo, así que el duty se ajusta de a 0,31 \%. Fuera del rango (0 Hz, 100 001 Hz) la orden debe rechazarse sin tocar el timer. La línea de 64 y 65 caracteres prueba el borde del arreglo fijo de \texttt{line\_\allowbreak{}buffer.\allowbreak{}c} (64 caracteres más \texttt{'\textbackslash{}0'}): el carácter 65 no puede escribirse fuera del arreglo y la línea siguiente debe funcionar. La trama de 255 B es el máximo del FIFO del SX1276 y el tamaño de los buffers del gateway. Los rebotes de menos de 20 ms y varios eventos dentro de una misma ventana de antirrebote (caso 14) son el borde de la máquina del botón, que decide si una pulsación se cuenta una vez.
 
 \subsection{Test $\rightarrow$ Software (lógica y comunicación, ejecutadas en el PC)}
 
@@ -379,20 +578,20 @@ Métodos: \textbf{I} inspección, \textbf{A} análisis, \textbf{D} demostración
 \toprule
 \textbf{ID} & \textbf{Requisito} & \textbf{Componente} & \textbf{Método} & \textbf{Test} & \textbf{Criterio} & \textbf{Resultado observado} & \textbf{Estado} \\
 \midrule\endhead
-SW-01 & PSC / ARR / CCR correctos de 1 Hz a 100 kHz & STM32 \texttt{pwm\_\allowbreak{}timing.\allowbreak{}c} & P & \texttt{test/\allowbreak{}host} \texttt{pwm\_\allowbreak{}timing} (8 pruebas) & Tabla sec. 5 del README del firmware & 500 Hz $\rightarrow$ 0 / 63999 / 32000; 1 Hz $\rightarrow$ 488 / 65439 / 32720; rangos rechazados & \pasa{} \\
+SW-01 & \textbf{Límite:} PSC / ARR / CCR correctos en los extremos 1 Hz y 100 kHz; 0 y 100 001 Hz rechazados & STM32 \texttt{pwm\_\allowbreak{}timing.\allowbreak{}c} & P & \texttt{test/\allowbreak{}host} \texttt{pwm\_\allowbreak{}timing} (8 pruebas) & Tabla sec. 5 del README del firmware & 1 Hz $\rightarrow$ 488 / 65439 / 32720; 100 kHz $\rightarrow$ 0 / 319 / 160; 500 Hz $\rightarrow$ 0 / 63999 / 32000; 0 y 100 001 Hz rechazados & \pasa{} \\
 SW-02 & Curvas gamma 2.2 y lineal & STM32 \texttt{brightness.\allowbreak{}c} & P & \texttt{brightness} (5) & CCR 0 / 928 / 4256 / 10400 / 19584 / 32000 & Iguales & \pasa{} \\
-SW-03 & Un evento por pulsación con antirrebote 20 ms & STM32 \texttt{button\_\allowbreak{}fsm.\allowbreak{}c} & P & \texttt{button\_\allowbreak{}fsm} (9) & 8 flancos, 3 rebotes $\rightarrow$ 1 pulsación & Igual & \pasa{} \\
-SW-04 & Líneas con CR / LF / CRLF, retroceso, máx. 64 & STM32 \texttt{line\_\allowbreak{}buffer.\allowbreak{}c} & P & \texttt{line\_\allowbreak{}buffer} (8) & 64 aceptados, 65 $\rightarrow$ error y recupera & Igual & \pasa{} \\
+SW-03 & \textbf{Límite:} un evento por pulsación con rebotes de menos de 20 ms y vuelta de \texttt{millis()} & STM32 \texttt{button\_\allowbreak{}fsm.\allowbreak{}c} & P & \texttt{button\_\allowbreak{}fsm} (9) & 8 flancos, 3 rebotes $\rightarrow$ 1 pulsación & Igual & \pasa{} \\
+SW-04 & \textbf{Límite:} líneas de 64 caracteres sí y de 65 no (CR / LF / CRLF, retroceso) & STM32 \texttt{line\_\allowbreak{}buffer.\allowbreak{}c} & P & \texttt{line\_\allowbreak{}buffer} (8) & 64 aceptados, 65 $\rightarrow$ error y recupera & Igual & \pasa{} \\
 SW-05 & Validación de argumentos de la CLI & STM32 \texttt{cli\_\allowbreak{}parse.\allowbreak{}c} & P & \texttt{cli\_\allowbreak{}parse} (7) & Solo dígitos, máx. 9; máx. 4 palabras & Igual & \pasa{} \\
 SW-06 & Decodificación de RCC & STM32 \texttt{clock\_\allowbreak{}decode.\allowbreak{}c} & P & \texttt{clock\_\allowbreak{}decode} (6) & Divisores AHB / APB y reloj de timers & Igual & \pasa{} \\
 SW-07 & Modos LEVEL / MANUAL / FADE y ciclo 0$\rightarrow$\dots{}$\rightarrow$100$\rightarrow$0 & STM32 \texttt{application.\allowbreak{}c} & P & \texttt{application} (11) & Ciclo y fade de 4 s & Igual & \pasa{} \\
 SW-08 & Total lógica STM32 & STM32 & P & \texttt{make -C firmware/\allowbreak{}gateway\_\allowbreak{}cli\_\allowbreak{}pwm/\allowbreak{}test/\allowbreak{}host} & 0 fallas & 54 pruebas, 439 verificaciones, 0 fallas & \pasa{} \\
 SW-09 & SHA-256 según FIPS 180-4 & \texttt{protocolo/\allowbreak{}sha256.\allowbreak{}c} & P & \texttt{test\_\allowbreak{}sha256} & Vectores NIST & 29 / 29 & \pasa{} \\
 SW-10 & HMAC-SHA256 según RFC 2104 / 4231 & \texttt{protocolo/\allowbreak{}hmac\_\allowbreak{}sha256.\allowbreak{}c} & P & \texttt{test\_\allowbreak{}hmac} & RFC 4231 casos 1--4, 6, 7 & 13 / 13 & \pasa{} \\
-SW-11 & Trama de 10 campos y HMAC8 como el nodo; validación como el gateway & \texttt{protocolo/\allowbreak{}trama.\allowbreak{}c} & P & \texttt{test\_\allowbreak{}trama} & Ejemplo \texttt{.\allowbreak{}.\allowbreak{}.\allowbreak{}\textbar\allowbreak{}60da5124} byte a byte; cada rechazo con su código & 254 / 254 & \pasa{} \\
+SW-11 & \textbf{Límite:} trama de 10 campos y HMAC8 como el nodo; validación como el gateway, hasta 255 B & \texttt{protocolo/\allowbreak{}trama.\allowbreak{}c} & P & \texttt{test\_\allowbreak{}trama} & Ejemplo \texttt{.\allowbreak{}.\allowbreak{}.\allowbreak{}\textbar\allowbreak{}60da5124} byte a byte; trama de 255 B aceptada; cada rechazo con su código & 254 / 254 & \pasa{} \\
 SW-12 & ACK \texttt{ACK\textbar\allowbreak{}ID\textbar\allowbreak{}SEQ\textbar\allowbreak{}HMAC8} & \texttt{protocolo/\allowbreak{}trama.\allowbreak{}c} & P & \texttt{test\_\allowbreak{}trama} & \texttt{ACK\textbar\allowbreak{}NODE-01\textbar\allowbreak{}14} $\rightarrow$ \texttt{1dcf7874} & Igual & \pasa{} \\
 SW-13 & Línea UART \texttt{trama\textbar\allowbreak{}RSSI\textbackslash{}r\textbackslash{}n} y clasificación en el PC & \texttt{protocolo/\allowbreak{}uart\_\allowbreak{}linea.\allowbreak{}c} & P & \texttt{test\_\allowbreak{}uart\_\allowbreak{}pty} (parte unitaria) & Formato y clases de \texttt{revision.\allowbreak{}py} & Incluido en 174 / 174 & \pasa{} \\
-SW-14 & Comunicación gateway--PC a 115200 8N1 & \texttt{protocolo} + tty POSIX & P & \texttt{test\_\allowbreak{}uart\_\allowbreak{}pty} (pty) & Bytes íntegros, conteos por clase, desconexión & 1077 B, 22 líneas; 174 / 174 & \pasa{} \\
+SW-14 & \textbf{Normal:} comunicación gateway--PC a 115200 8N1 con una sesión realista & \texttt{protocolo} + tty POSIX & P & \texttt{test\_\allowbreak{}uart\_\allowbreak{}pty} (pty) & Bytes íntegros, conteos por clase, desconexión & 1077 B, 22 líneas; 174 / 174 & \pasa{} \\
 SW-15 & Coincidencia con una referencia independiente & \texttt{protocolo} & A / P & \texttt{cruce\_\allowbreak{}python.\allowbreak{}py} & 0 diferencias & 6100 / 6100 & \pasa{} \\
 SW-16 & Equivalencia con el firmware original & \texttt{protocolo} vs firmware privado & A / P & Diferencial local (no versionado) & 0 diferencias & 16 000 / 16 000 & \pasa{} \\
 SW-17 & Total protocolo & \texttt{protocolo} & P & \texttt{make -C protocolo test} & 0 fallas & 6570 / 6570 & \pasa{} \\
@@ -419,12 +618,12 @@ FW-03 & Compila tras el paso a C & \texttt{gateway\_\allowbreak{}cli\_\allowbrea
 FW-04 & \texttt{help} lista los comandos & \texttt{gateway\_\allowbreak{}cli\_\allowbreak{}pwm} & P (Renode) & Caso 1 & 16 usos & 16 de 16 & \pasa{} \\
 FW-05 & \texttt{status} desde registros & ídem & P (Renode) & Caso 2 & 32 MHz, TIM3 CH2 & 32000000 Hz, PSC=0 ARR=31999 & \pasa{} \\
 FW-06 & \texttt{set frequency 500} & ídem & P (Renode) & Caso 3 & ARR = 63999 & Igual; salida en 0 (duty 0 \%) & \pasa{} \\
-FW-07 & 500 Hz 50 \% & ídem & P (Renode) & Caso 4 & 2 ms / 1 ms $\pm$0,1 \% & 2,0000 ms / 1000,00 \textmu{}s (50,00 \%) & \pasa{} \\
+FW-07 & \textbf{Normal:} 500 Hz 50 \% & ídem & P (Renode) & Caso 4 & 2 ms / 1 ms $\pm$0,1 \% & 2,0000 ms / 1000,00 \textmu{}s (50,00 \%) & \pasa{} \\
 FW-08 & 1 kHz conserva duty & ídem & P (Renode) & Caso 5 & 1 ms / 500 \textmu{}s & 999,97 \textmu{}s / 500,00 \textmu{}s & \pasa{} \\
-FW-09 & 1 kHz 25 \% & ídem & P (Renode) & Caso 6 & 250 \textmu{}s & 250,00 \textmu{}s (25,00 \%) & \pasa{} \\
+FW-09 & \textbf{Normal:} 1 kHz 25 \% & ídem & P (Renode) & Caso 6 & 250 \textmu{}s & 250,00 \textmu{}s (25,00 \%) & \pasa{} \\
 FW-10 & Comando desconocido no altera el PWM & ídem & P (Renode) & Caso 7 & Error y PWM igual & Error; 25,00 \% & \pasa{} \\
-FW-11 & Rechazo de entradas inválidas & ídem & P (Renode) & Caso 8 & Error con rango & 6 rechazadas, incl. línea \textgreater{} 64 & \pasa{} \\
-FW-12 & Botón: una pulsación & ídem & P (Renode) & Caso 9 & 1 evento con rebotes & 8 flancos, 1 pulsación, 3 rebotes; 2,90 \% & \pasa{} \\
+FW-11 & \textbf{Límite:} rechazo de 0 Hz, 200 000 Hz, duty 150 \%, texto y línea de más de 64 caracteres & ídem & P (Renode) & Caso 8 & Error con rango & 6 rechazadas, incl. línea \textgreater{} 64 & \pasa{} \\
+FW-12 & \textbf{Límite:} botón con rebotes de 1--3 ms: una pulsación & ídem & P (Renode) & Caso 9 & 1 evento con rebotes & 8 flancos, 1 pulsación, 3 rebotes; 2,90 \% & \pasa{} \\
 FW-13 & Gamma vs lineal & ídem & P (Renode) & Caso 10 & 2,90 / 13,30 / 32,50 / 61,20 \% y 20 / 40 / 60 / 80 \% & Iguales & \pasa{} \\
 FW-14 & MCO = 2 MHz & ídem & P & Caso 11 & 2,000 MHz en PA8 & Registro \texttt{SYSCLK/\allowbreak{}16 = 2000000 Hz}; Renode no genera la señal & \nov{} \\
 FW-15 & SX1276 responde por SPI & ídem & P & Caso 12 & \texttt{RegVersion = 0x12} & \texttt{0x00} (sin SX1276 en el emulador) & \nov{} \\
@@ -435,11 +634,15 @@ FW-19 & PWM, MCO y UART medidos en la placa & \texttt{gateway\_\allowbreak{}cli\
 FW-20 & SPI, DIO0 y UART del enlace LoRa en la placa & Nodo + gateway & D & Logic 2 (README sec. 2) & ToA $\approx$ 102,7 ms; línea $\approx$ 4,9 ms & --- & \pend{} (hardware) \\
 FW-21 & Recepción de los 2 nodos y ACK & Sistema & D & Prueba de campo (README sec. 9) & \texttt{RECIBIDO POR PMU} & Correcto (histórico, no repetido aquí) & \pasa{} (histórico) \\
 FW-22 & \texttt{SEQ} persistente y estado \texttt{NO RESPONDE} & Nodo & D & Prueba de campo (README sec. 9) & SEQ crece; OK $\rightarrow$ NO RESPONDE $\rightarrow$ OK & Correcto tras corrección (histórico) & \pasa{} (histórico) \\
+FW-23 & \textbf{Concurrencia:} dos comandos en la misma ráfaga durante el fade y el antirrebote & \texttt{gateway\_\allowbreak{}cli\_\allowbreak{}pwm} & P (Renode) & Caso 14.1--14.3 & En orden, sin pérdidas; respuesta \textless{} 1 ms desde el terminador & Eco completo; respuestas a 44 y 67 \textmu{}s; \texttt{status} con \texttt{DEBOUNCE\_\allowbreak{}PRESS} & \pasa{} \\
+FW-24 & \textbf{Concurrencia:} cambio de frecuencia con el fade en curso & ídem & P (Renode) & Caso 14.4--14.5 & 1 ms $\rightarrow$ 500 \textmu{}s con $\leq$ 1 periodo irregular; pasos del fade cada 20 ms $\pm$ 1 ms & 999,97 $\rightarrow$ 499,97 \textmu{}s, 1 irregular; pasos a 19,999--20,331 ms & \pasa{} \\
+FW-25 & \textbf{Concurrencia y límite:} pulsación con 4 rebotes dentro de la misma ventana & ídem & P (Renode) & Caso 14.6--14.7 & 1 pulsación; PWM en 0 entre 19,0 y 20,6 ms tras el último rebote & 10 flancos, 1 pulsación, 4 rebotes; 19,458 ms & \pasa{} \\
+FW-26 & Espera del lazo por respuestas largas en la placa & \texttt{gateway\_\allowbreak{}cli\_\allowbreak{}pwm} & D & Logic 2 (sec. 14.4, paso 8) & \texttt{help} $\approx$ 86 ms (calculado) & --- & \pend{} (hardware) \\
 \bottomrule
 \end{xltabular}}
 
 
-\textbf{Resumen de la matriz:} 17 de 17 pruebas de software pasan; en firmware pasan 17 (2 de ellas históricas), 3 no son verificables en el emulador y 2 están pendientes de hardware.
+\textbf{Resumen de la matriz:} 17 de 17 pruebas de software pasan; en firmware pasan 20 (2 de ellas históricas), 3 no son verificables en el emulador y 3 están pendientes de hardware.
 
 \unsec{Referencias}
 

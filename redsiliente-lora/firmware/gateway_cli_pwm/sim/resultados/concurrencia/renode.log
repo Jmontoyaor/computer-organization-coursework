@@ -1,0 +1,54 @@
+[23:21:07.5722] [INFO] Loaded monitor commands from: /home/jmaster/.local/opt/renode_1.17.1-portable/scripts/monitor.py
+Renode, version 1.17.1 (1.17.1+20261123gite91f8232b)
+
+
+(monitor) include @/home/jmaster/computer-organization-coursework/redsiliente-lo 
+ra/firmware/gateway_cli_pwm/sim/resultados/concurrencia/simulacion_rutas.resc
+
+[23:21:07.6727] [INFO] Including script(s): /home/jmaster/computer-organization-coursework/redsiliente-lora/firmware/gateway_cli_pwm/sim/resultados/concurrencia/simulacion_rutas.resc
+[23:21:07.7146] [INFO] System bus created.
+[23:21:09.9692] [INFO] sysbus: Loaded SVD: /tmp/gpPErAq6/ga5AErPF/renode-12236/4eca48ff-bb12-4c5f-a528-15bb21160519.tmp. Name: STM32L0x1. Description: STM32L0x1.
+[23:21:10.0159] [INFO] sysbus: Loading block of 46020 bytes length at 0x8000000.
+[23:21:10.0301] [INFO] sysbus: Loading block of 2036 bytes length at 0x800B3C4.
+[23:21:10.0304] [INFO] sysbus: Loading block of 1540 bytes length at 0x200007F4.
+[23:21:10.9228] [INFO] cpu: Guessing VectorTableOffset value to be 0x8000000.
+[23:21:10.9445] [INFO] cpu: Setting initial values: PC = 0x8006BC1, SP = 0x20005000.
+[23:21:10.9505] [INFO] lrwan1: Machine started.
+[23:21:11.0382] [WARNING] rcc: Unhandled write to offset 0x18. Unhandled bits: [7-8] when writing value 0x1FF. Tags: CSSLSEC (0x1), CSSHSEC (0x1).
+[23:21:11.0855] [WARNING] rcc: Unhandled write to offset 0x28. Unhandled bits: [18] when writing value 0x40000. Tags: LPUART1RST (0x1).
+[23:21:11.1241] [WARNING] timer3: Unhandled write to offset 0x18. Unhandled bits: [11] when writing value 0x6800. Tags: Output compare 2 preload enable (OC2PE) (0x1).
+[23:21:15.6437] [INFO] lrwan1: Machine paused.
+[23:21:15.6592] [INFO] lrwan1: Machine resumed.
+[23:21:19.0540] [INFO] lrwan1: Machine paused.
+[23:21:19.1731] [INFO] lrwan1: Machine resumed.
+[23:21:19.1791] [INFO] lrwan1: Machine paused.
+[23:21:19.1828] [INFO] lrwan1: Machine resumed.
+[23:21:19.1879] [INFO] lrwan1: Machine paused.
+[23:21:19.1899] [INFO] lrwan1: Machine resumed.
+[23:21:19.2005] [INFO] lrwan1: Machine paused.
+[23:21:19.2022] [INFO] lrwan1: Machine resumed.
+[23:21:19.2119] [INFO] lrwan1: Machine paused.
+[23:21:19.2135] [INFO] lrwan1: Machine resumed.
+[23:21:19.2440] [INFO] lrwan1: Machine paused.
+[23:21:19.2457] [INFO] lrwan1: Machine resumed.
+[23:21:19.2664] [INFO] lrwan1: Machine paused.
+[23:21:19.2678] [INFO] lrwan1: Machine resumed.
+[23:21:19.2823] [INFO] lrwan1: Machine paused.
+[23:21:19.2838] [INFO] lrwan1: Machine resumed.
+[23:21:20.3795] [INFO] lrwan1: Machine paused.
+[23:21:20.3811] [INFO] lrwan1: Machine resumed.
+[23:21:20.3933] [INFO] lrwan1: Machine paused.
+[23:21:20.3951] [INFO] lrwan1: Machine resumed.
+[23:21:20.4014] [INFO] lrwan1: Machine paused.
+[23:21:20.4033] [INFO] lrwan1: Machine resumed.
+[23:21:21.2322] [INFO] lrwan1: Machine paused.
+[23:21:21.2361] [INFO] lrwan1: Machine resumed.
+[23:21:21.3459] [INFO] lrwan1: Machine paused.
+[23:21:21.3472] [INFO] lrwan1: Machine resumed.
+[23:21:21.5289] [INFO] lrwan1: Machine paused.
+2101 eventos guardados en /home/jmaster/computer-organization-coursework/redsiliente-lora/firmware/gateway_cli_pwm/sim/resultados/concurrencia/eventos.csv
+
+Renode is quitting
+
+
+[23:21:21.6760] [INFO] lrwan1: Disposed.

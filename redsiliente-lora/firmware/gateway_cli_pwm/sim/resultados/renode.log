@@ -1,144 +1,143 @@
-[09:01:33.0702] [INFO] Loaded monitor commands from: /home/jmaster/.local/opt/renode_1.17.1-portable/scripts/monitor.py
+[23:20:49.4743] [INFO] Loaded monitor commands from: /home/jmaster/.local/opt/renode_1.17.1-portable/scripts/monitor.py
 Renode, version 1.17.1 (1.17.1+20261123gite91f8232b)
 
 
 (monitor) include @/home/jmaster/computer-organization-coursework/redsiliente-lo 
 ra/firmware/gateway_cli_pwm/sim/resultados/simulacion_rutas.resc
 
-[09:01:33.4038] [INFO] Including script(s): /home/jmaster/computer-organization-coursework/redsiliente-lora/firmware/gateway_cli_pwm/sim/resultados/simulacion_rutas.resc
-[09:01:33.5026] [INFO] System bus created.
-[09:01:39.6449] [INFO] Reading cache
-[09:01:40.2223] [INFO] sysbus: Loaded SVD: /tmp/gpmwCOD2/gap3Oqz6/renode-13757/22cbcfc9-556e-40ae-9b55-b74fe9346c66.tmp. Name: STM32L0x1. Description: STM32L0x1.
-[09:01:40.4274] [INFO] sysbus: Loading block of 46020 bytes length at 0x8000000.
-[09:01:40.5171] [INFO] sysbus: Loading block of 2036 bytes length at 0x800B3C4.
-[09:01:40.5174] [INFO] sysbus: Loading block of 1540 bytes length at 0x200007F4.
-[09:01:43.7700] [INFO] cpu: Guessing VectorTableOffset value to be 0x8000000.
-[09:01:43.9087] [INFO] cpu: Setting initial values: PC = 0x8006BC1, SP = 0x20005000.
-[09:01:43.9261] [INFO] lrwan1: Machine started.
-[09:01:44.1954] [WARNING] rcc: Unhandled write to offset 0x18. Unhandled bits: [7-8] when writing value 0x1FF. Tags: CSSLSEC (0x1), CSSHSEC (0x1).
-[09:01:44.3472] [WARNING] rcc: Unhandled write to offset 0x28. Unhandled bits: [18] when writing value 0x40000. Tags: LPUART1RST (0x1).
-[09:01:44.4122] [WARNING] timer3: Unhandled write to offset 0x18. Unhandled bits: [11] when writing value 0x6800. Tags: Output compare 2 preload enable (OC2PE) (0x1).
-[09:01:51.4165] [INFO] lrwan1: Machine paused.
-[09:01:51.4737] [INFO] lrwan1: Machine resumed.
-[09:01:52.5765] [INFO] lrwan1: Machine paused.
-[09:01:52.6589] [INFO] lrwan1: Machine resumed.
-[09:01:53.5032] [INFO] lrwan1: Machine paused.
-[09:01:53.5095] [INFO] lrwan1: Machine resumed.
-[09:01:54.3852] [INFO] lrwan1: Machine paused.
-[09:01:54.3923] [INFO] lrwan1: Machine resumed.
-[09:01:55.1560] [INFO] lrwan1: Machine paused.
-[09:01:55.1596] [INFO] lrwan1: Machine resumed.
-[09:01:55.9257] [INFO] lrwan1: Machine paused.
-[09:01:55.9386] [INFO] lrwan1: Machine resumed.
-[09:01:56.7218] [INFO] lrwan1: Machine paused.
-[09:01:56.7336] [INFO] lrwan1: Machine resumed.
-[09:01:57.6338] [INFO] lrwan1: Machine paused.
-[09:01:57.6362] [INFO] lrwan1: Machine resumed.
-[09:01:58.6380] [INFO] lrwan1: Machine paused.
-[09:01:58.6404] [INFO] lrwan1: Machine resumed.
-[09:01:59.3987] [INFO] lrwan1: Machine paused.
-[09:01:59.4035] [INFO] lrwan1: Machine resumed.
-[09:01:59.6327] [INFO] lrwan1: Machine paused.
-[09:01:59.6406] [INFO] lrwan1: Machine resumed.
-[09:01:59.8866] [INFO] lrwan1: Machine paused.
-[09:01:59.8946] [INFO] lrwan1: Machine resumed.
-[09:02:00.1378] [INFO] lrwan1: Machine paused.
-[09:02:00.1397] [INFO] lrwan1: Machine resumed.
-[09:02:00.3802] [INFO] lrwan1: Machine paused.
-[09:02:00.3820] [INFO] lrwan1: Machine resumed.
-[09:02:00.5818] [INFO] lrwan1: Machine paused.
-[09:02:00.5831] [INFO] lrwan1: Machine resumed.
-[09:02:00.7854] [INFO] lrwan1: Machine paused.
-[09:02:00.7867] [INFO] lrwan1: Machine resumed.
-[09:02:01.2087] [INFO] lrwan1: Machine paused.
-[09:02:01.2104] [INFO] lrwan1: Machine resumed.
-[09:02:01.3314] [INFO] lrwan1: Machine paused.
-[09:02:01.5566] [INFO] lrwan1: Machine resumed.
-[09:02:01.6321] [INFO] lrwan1: Machine paused.
-[09:02:01.6340] [INFO] lrwan1: Machine resumed.
-[09:02:01.6669] [INFO] lrwan1: Machine paused.
-[09:02:01.6684] [INFO] lrwan1: Machine resumed.
-[09:02:01.7191] [INFO] lrwan1: Machine paused.
-[09:02:01.7205] [INFO] lrwan1: Machine resumed.
-[09:02:01.7442] [INFO] lrwan1: Machine paused.
-[09:02:01.7453] [INFO] lrwan1: Machine resumed.
-[09:02:03.9610] [INFO] lrwan1: Machine paused.
-[09:02:03.9642] [INFO] lrwan1: Machine resumed.
-[09:02:03.9975] [INFO] lrwan1: Machine paused.
-[09:02:03.9985] [INFO] lrwan1: Machine resumed.
-[09:02:04.0105] [INFO] lrwan1: Machine paused.
-[09:02:04.0116] [INFO] lrwan1: Machine resumed.
-[09:02:05.2703] [INFO] lrwan1: Machine paused.
-[09:02:05.2776] [INFO] lrwan1: Machine resumed.
-[09:02:05.4252] [INFO] lrwan1: Machine paused.
-[09:02:05.4316] [INFO] lrwan1: Machine resumed.
-[09:02:05.4929] [INFO] lrwan1: Machine paused.
-[09:02:05.4943] [INFO] lrwan1: Machine resumed.
-[09:02:05.6561] [INFO] lrwan1: Machine paused.
-[09:02:05.6626] [INFO] lrwan1: Machine resumed.
-[09:02:05.7067] [INFO] lrwan1: Machine paused.
-[09:02:05.7084] [INFO] lrwan1: Machine resumed.
-[09:02:05.7894] [INFO] lrwan1: Machine paused.
-[09:02:05.7976] [INFO] lrwan1: Machine resumed.
-[09:02:05.8777] [INFO] lrwan1: Machine paused.
-[09:02:05.8791] [INFO] lrwan1: Machine resumed.
-[09:02:05.9614] [INFO] lrwan1: Machine paused.
-[09:02:05.9637] [INFO] lrwan1: Machine resumed.
-[09:02:06.1017] [INFO] lrwan1: Machine paused.
-[09:02:06.1126] [INFO] lrwan1: Machine resumed.
-[09:02:06.1949] [INFO] lrwan1: Machine paused.
-[09:02:06.1962] [INFO] lrwan1: Machine resumed.
-[09:02:06.3513] [INFO] lrwan1: Machine paused.
-[09:02:06.3526] [INFO] lrwan1: Machine resumed.
-[09:02:06.5351] [INFO] lrwan1: Machine paused.
-[09:02:06.5436] [INFO] lrwan1: Machine resumed.
-[09:02:06.6932] [INFO] lrwan1: Machine paused.
-[09:02:06.6946] [INFO] lrwan1: Machine resumed.
-[09:02:06.8573] [INFO] lrwan1: Machine paused.
-[09:02:06.8591] [INFO] lrwan1: Machine resumed.
-[09:02:07.1298] [INFO] lrwan1: Machine paused.
-[09:02:07.1308] [INFO] lrwan1: Machine resumed.
-[09:02:07.2519] [WARNING] rcc: Unhandled write to offset 0x24. Unhandled bits: [12] when writing value 0x1000. Tags: SPI1RST (0x1).
-[09:02:07.2588] [WARNING] spi1: SPI transmission while no SPI peripheral is connected.
-[09:02:07.2588] [WARNING] spi1: SPI transmission while no SPI peripheral is connected. (9)
-[09:02:07.6226] [INFO] lrwan1: Machine paused.
-[09:02:07.6240] [INFO] lrwan1: Machine resumed.
-[09:02:07.6407] [WARNING] adc1: Unhandled write to offset 0x10. Unhandled bits: [31] when writing value 0x80000000. Tags: RESERVED (0x2).
-[09:02:07.6457] [WARNING] sysbus: [cpu: 0x80007D8] ReadDoubleWord from an unimplemented register ADC:CCR (0x40012708), returning a value from SVD: 0x0
-[09:02:07.6483] [WARNING] sysbus: [cpu: 0x80007DE] WriteDoubleWord of value 0x0 to an unimplemented register ADC:CCR (0x40012708) generated from SVD
-[09:02:07.6489] [WARNING] sysbus: [cpu: 0x80007E2] ReadDoubleWord from an unimplemented register ADC:CCR (0x40012708), returning a value from SVD: 0x0
-[09:02:07.6494] [WARNING] sysbus: [cpu: 0x80007E8] WriteDoubleWord of value 0x0 to an unimplemented register ADC:CCR (0x40012708) generated from SVD
-[09:02:07.6508] [WARNING] adc1: Unhandled write to offset 0x8. Unhandled bits: [28] when writing value 0x10000000. Tags: External trigger enable for regular channels (0x1).
-[09:02:07.6515] [WARNING] adc1: Unhandled write to offset 0xC. Unhandled bits: [12] when writing value 0x1000. Tags: Channel 14 sampling time (0x1).
-[09:02:07.6522] [WARNING] adc1: Unhandled write to offset 0x14. Unhandled bits: [0-2] when writing value 0x7. Tags: Data offset for injected channel 1 (0x7).
-[09:02:07.6546] [WARNING] adc1: Unhandled read from offset 0x28 (WatchdogLowerThreshold).
-[09:02:07.6556] [WARNING] adc1: Unhandled write to offset 0x28 (WatchdogLowerThreshold), value 0x20000.
-[09:02:07.6562] [WARNING] sysbus: [cpu: 0x8000B70] ReadDoubleWord from an unimplemented register ADC:CCR (0x40012708), returning a value from SVD: 0x0
-[09:02:07.6566] [WARNING] sysbus: [cpu: 0x8000B74] WriteDoubleWord of value 0x400000 to an unimplemented register ADC:CCR (0x40012708) generated from SVD
-[09:02:07.6573] [WARNING] adc1: Unhandled write to offset 0x8. Unhandled bits: [31] when writing value 0x80000000. Tags: RESERVED (0x1).
-[09:02:07.9040] [WARNING] flashController: Unhandled read from offset 0x78 (WriteProtection1+0x58).
-[09:02:07.9048] [WARNING] adc1: Unhandled write to offset 0x10. Unhandled bits: [31] when writing value 0x80000000. Tags: RESERVED (0x2).
-[09:02:07.9053] [WARNING] sysbus: [cpu: 0x80007D8] ReadDoubleWord from an unimplemented register ADC:CCR (0x40012708), returning a value from SVD: 0x0
-[09:02:07.9057] [WARNING] sysbus: [cpu: 0x80007DE] WriteDoubleWord of value 0x0 to an unimplemented register ADC:CCR (0x40012708) generated from SVD
-[09:02:07.9060] [WARNING] sysbus: [cpu: 0x80007E2] ReadDoubleWord from an unimplemented register ADC:CCR (0x40012708), returning a value from SVD: 0x0
-[09:02:07.9060] [WARNING] sysbus: [cpu: 0x80007E8] WriteDoubleWord of value 0x0 to an unimplemented register ADC:CCR (0x40012708) generated from SVD
-[09:02:07.9061] [WARNING] adc1: Unhandled write to offset 0x8. Unhandled bits: [28] when writing value 0x10000001. Tags: External trigger enable for regular channels (0x1).
-[09:02:07.9061] [WARNING] adc1: Unhandled write to offset 0xC. Unhandled bits: [12] when writing value 0x1000. Tags: Channel 14 sampling time (0x1).
-[09:02:07.9062] [WARNING] adc1: Unhandled write to offset 0x14. Unhandled bits: [0-2] when writing value 0x7. Tags: Data offset for injected channel 1 (0x7).
-[09:02:07.9062] [WARNING] adc1: Unhandled read from offset 0x28 (WatchdogLowerThreshold).
-[09:02:07.9062] [WARNING] adc1: Unhandled write to offset 0x28 (WatchdogLowerThreshold), value 0x40000.
-[09:02:07.9063] [WARNING] sysbus: [cpu: 0x8000B5A] ReadDoubleWord from an unimplemented register ADC:CCR (0x40012708), returning a value from SVD: 0x0
-[09:02:07.9063] [WARNING] sysbus: [cpu: 0x8000B60] WriteDoubleWord of value 0x800000 to an unimplemented register ADC:CCR (0x40012708) generated from SVD
-[09:02:07.9064] [WARNING] adc1: Unhandled write to offset 0x8. Unhandled bits: [31] when writing value 0x80000001. Tags: RESERVED (0x1).
-[09:02:07.9073] [WARNING] flashController: Unhandled read from offset 0x78 (WriteProtection1+0x58).
-[09:02:07.9900] [INFO] lrwan1: Machine paused.
-[09:02:07.9936] [INFO] lrwan1: Machine resumed.
-[09:02:08.0383] [INFO] lrwan1: Machine paused.
-[09:02:08.0397] [INFO] lrwan1: Machine resumed.
-[09:02:08.3132] [INFO] lrwan1: Machine paused.
+[23:20:49.5873] [INFO] Including script(s): /home/jmaster/computer-organization-coursework/redsiliente-lora/firmware/gateway_cli_pwm/sim/resultados/simulacion_rutas.resc
+[23:20:49.6426] [INFO] System bus created.
+[23:20:51.9257] [INFO] sysbus: Loaded SVD: /tmp/gpPErAq6/ga5AErPF/renode-12143/3eba9c36-14bf-425f-a550-66f813696f53.tmp. Name: STM32L0x1. Description: STM32L0x1.
+[23:20:51.9759] [INFO] sysbus: Loading block of 46020 bytes length at 0x8000000.
+[23:20:51.9899] [INFO] sysbus: Loading block of 2036 bytes length at 0x800B3C4.
+[23:20:51.9901] [INFO] sysbus: Loading block of 1540 bytes length at 0x200007F4.
+[23:20:52.9360] [INFO] cpu: Guessing VectorTableOffset value to be 0x8000000.
+[23:20:52.9567] [INFO] cpu: Setting initial values: PC = 0x8006BC1, SP = 0x20005000.
+[23:20:52.9642] [INFO] lrwan1: Machine started.
+[23:20:53.0462] [WARNING] rcc: Unhandled write to offset 0x18. Unhandled bits: [7-8] when writing value 0x1FF. Tags: CSSLSEC (0x1), CSSHSEC (0x1).
+[23:20:53.0864] [WARNING] rcc: Unhandled write to offset 0x28. Unhandled bits: [18] when writing value 0x40000. Tags: LPUART1RST (0x1).
+[23:20:53.1139] [WARNING] timer3: Unhandled write to offset 0x18. Unhandled bits: [11] when writing value 0x6800. Tags: Output compare 2 preload enable (OC2PE) (0x1).
+[23:20:55.7796] [INFO] lrwan1: Machine paused.
+[23:20:55.7920] [INFO] lrwan1: Machine resumed.
+[23:20:56.1707] [INFO] lrwan1: Machine paused.
+[23:20:56.1882] [INFO] lrwan1: Machine resumed.
+[23:20:56.3845] [INFO] lrwan1: Machine paused.
+[23:20:56.3878] [INFO] lrwan1: Machine resumed.
+[23:20:56.7350] [INFO] lrwan1: Machine paused.
+[23:20:56.7406] [INFO] lrwan1: Machine resumed.
+[23:20:56.9140] [INFO] lrwan1: Machine paused.
+[23:20:56.9165] [INFO] lrwan1: Machine resumed.
+[23:20:57.1229] [INFO] lrwan1: Machine paused.
+[23:20:57.1252] [INFO] lrwan1: Machine resumed.
+[23:20:57.3822] [INFO] lrwan1: Machine paused.
+[23:20:57.3861] [INFO] lrwan1: Machine resumed.
+[23:20:57.5875] [INFO] lrwan1: Machine paused.
+[23:20:57.5902] [INFO] lrwan1: Machine resumed.
+[23:20:57.8331] [INFO] lrwan1: Machine paused.
+[23:20:57.8352] [INFO] lrwan1: Machine resumed.
+[23:20:58.0800] [INFO] lrwan1: Machine paused.
+[23:20:58.0822] [INFO] lrwan1: Machine resumed.
+[23:20:58.1467] [INFO] lrwan1: Machine paused.
+[23:20:58.1491] [INFO] lrwan1: Machine resumed.
+[23:20:58.2186] [INFO] lrwan1: Machine paused.
+[23:20:58.2226] [INFO] lrwan1: Machine resumed.
+[23:20:58.2928] [INFO] lrwan1: Machine paused.
+[23:20:58.2969] [INFO] lrwan1: Machine resumed.
+[23:20:58.3926] [INFO] lrwan1: Machine paused.
+[23:20:58.3967] [INFO] lrwan1: Machine resumed.
+[23:20:58.4818] [INFO] lrwan1: Machine paused.
+[23:20:58.4858] [INFO] lrwan1: Machine resumed.
+[23:20:58.5513] [INFO] lrwan1: Machine paused.
+[23:20:58.5532] [INFO] lrwan1: Machine resumed.
+[23:20:58.7418] [INFO] lrwan1: Machine paused.
+[23:20:58.7451] [INFO] lrwan1: Machine resumed.
+[23:20:58.8426] [INFO] lrwan1: Machine paused.
+[23:20:58.9575] [INFO] lrwan1: Machine resumed.
+[23:20:58.9864] [INFO] lrwan1: Machine paused.
+[23:20:58.9890] [INFO] lrwan1: Machine resumed.
+[23:20:59.0016] [INFO] lrwan1: Machine paused.
+[23:20:59.0036] [INFO] lrwan1: Machine resumed.
+[23:20:59.0497] [INFO] lrwan1: Machine paused.
+[23:20:59.0528] [INFO] lrwan1: Machine resumed.
+[23:20:59.0601] [INFO] lrwan1: Machine paused.
+[23:20:59.0631] [INFO] lrwan1: Machine resumed.
+[23:21:01.0749] [INFO] lrwan1: Machine paused.
+[23:21:01.0777] [INFO] lrwan1: Machine resumed.
+[23:21:01.0982] [INFO] lrwan1: Machine paused.
+[23:21:01.1000] [INFO] lrwan1: Machine resumed.
+[23:21:01.1091] [INFO] lrwan1: Machine paused.
+[23:21:01.1116] [INFO] lrwan1: Machine resumed.
+[23:21:02.3599] [INFO] lrwan1: Machine paused.
+[23:21:02.3609] [INFO] lrwan1: Machine resumed.
+[23:21:02.4354] [INFO] lrwan1: Machine paused.
+[23:21:02.4371] [INFO] lrwan1: Machine resumed.
+[23:21:02.4712] [INFO] lrwan1: Machine paused.
+[23:21:02.4729] [INFO] lrwan1: Machine resumed.
+[23:21:02.6607] [INFO] lrwan1: Machine paused.
+[23:21:02.6625] [INFO] lrwan1: Machine resumed.
+[23:21:02.7181] [INFO] lrwan1: Machine paused.
+[23:21:02.7231] [INFO] lrwan1: Machine resumed.
+[23:21:02.8152] [INFO] lrwan1: Machine paused.
+[23:21:02.8169] [INFO] lrwan1: Machine resumed.
+[23:21:02.9210] [INFO] lrwan1: Machine paused.
+[23:21:02.9229] [INFO] lrwan1: Machine resumed.
+[23:21:03.0154] [INFO] lrwan1: Machine paused.
+[23:21:03.0175] [INFO] lrwan1: Machine resumed.
+[23:21:03.0757] [INFO] lrwan1: Machine paused.
+[23:21:03.0771] [INFO] lrwan1: Machine resumed.
+[23:21:03.1085] [INFO] lrwan1: Machine paused.
+[23:21:03.1098] [INFO] lrwan1: Machine resumed.
+[23:21:03.1592] [INFO] lrwan1: Machine paused.
+[23:21:03.1609] [INFO] lrwan1: Machine resumed.
+[23:21:03.2119] [INFO] lrwan1: Machine paused.
+[23:21:03.2133] [INFO] lrwan1: Machine resumed.
+[23:21:03.2851] [INFO] lrwan1: Machine paused.
+[23:21:03.2868] [INFO] lrwan1: Machine resumed.
+[23:21:03.3702] [INFO] lrwan1: Machine paused.
+[23:21:03.3719] [INFO] lrwan1: Machine resumed.
+[23:21:03.4844] [INFO] lrwan1: Machine paused.
+[23:21:03.4853] [INFO] lrwan1: Machine resumed.
+[23:21:03.5507] [WARNING] rcc: Unhandled write to offset 0x24. Unhandled bits: [12] when writing value 0x1000. Tags: SPI1RST (0x1).
+[23:21:03.5555] [WARNING] spi1: SPI transmission while no SPI peripheral is connected.
+[23:21:03.5555] [WARNING] spi1: SPI transmission while no SPI peripheral is connected. (9)
+[23:21:03.7325] [INFO] lrwan1: Machine paused.
+[23:21:03.7342] [INFO] lrwan1: Machine resumed.
+[23:21:03.7397] [WARNING] adc1: Unhandled write to offset 0x10. Unhandled bits: [31] when writing value 0x80000000. Tags: RESERVED (0x2).
+[23:21:03.7427] [WARNING] sysbus: [cpu: 0x80007D8] ReadDoubleWord from an unimplemented register ADC:CCR (0x40012708), returning a value from SVD: 0x0
+[23:21:03.7442] [WARNING] sysbus: [cpu: 0x80007DE] WriteDoubleWord of value 0x0 to an unimplemented register ADC:CCR (0x40012708) generated from SVD
+[23:21:03.7442] [WARNING] sysbus: [cpu: 0x80007E2] ReadDoubleWord from an unimplemented register ADC:CCR (0x40012708), returning a value from SVD: 0x0
+[23:21:03.7442] [WARNING] sysbus: [cpu: 0x80007E8] WriteDoubleWord of value 0x0 to an unimplemented register ADC:CCR (0x40012708) generated from SVD
+[23:21:03.7445] [WARNING] adc1: Unhandled write to offset 0x8. Unhandled bits: [28] when writing value 0x10000000. Tags: External trigger enable for regular channels (0x1).
+[23:21:03.7447] [WARNING] adc1: Unhandled write to offset 0xC. Unhandled bits: [12] when writing value 0x1000. Tags: Channel 14 sampling time (0x1).
+[23:21:03.7449] [WARNING] adc1: Unhandled write to offset 0x14. Unhandled bits: [0-2] when writing value 0x7. Tags: Data offset for injected channel 1 (0x7).
+[23:21:03.7463] [WARNING] adc1: Unhandled read from offset 0x28 (WatchdogLowerThreshold).
+[23:21:03.7467] [WARNING] adc1: Unhandled write to offset 0x28 (WatchdogLowerThreshold), value 0x20000.
+[23:21:03.7471] [WARNING] sysbus: [cpu: 0x8000B70] ReadDoubleWord from an unimplemented register ADC:CCR (0x40012708), returning a value from SVD: 0x0
+[23:21:03.7472] [WARNING] sysbus: [cpu: 0x8000B74] WriteDoubleWord of value 0x400000 to an unimplemented register ADC:CCR (0x40012708) generated from SVD
+[23:21:03.7474] [WARNING] adc1: Unhandled write to offset 0x8. Unhandled bits: [31] when writing value 0x80000000. Tags: RESERVED (0x1).
+[23:21:03.9620] [WARNING] flashController: Unhandled read from offset 0x78 (WriteProtection1+0x58).
+[23:21:03.9623] [WARNING] adc1: Unhandled write to offset 0x10. Unhandled bits: [31] when writing value 0x80000000. Tags: RESERVED (0x2).
+[23:21:03.9624] [WARNING] sysbus: [cpu: 0x80007D8] ReadDoubleWord from an unimplemented register ADC:CCR (0x40012708), returning a value from SVD: 0x0
+[23:21:03.9624] [WARNING] sysbus: [cpu: 0x80007DE] WriteDoubleWord of value 0x0 to an unimplemented register ADC:CCR (0x40012708) generated from SVD
+[23:21:03.9624] [WARNING] sysbus: [cpu: 0x80007E2] ReadDoubleWord from an unimplemented register ADC:CCR (0x40012708), returning a value from SVD: 0x0
+[23:21:03.9624] [WARNING] sysbus: [cpu: 0x80007E8] WriteDoubleWord of value 0x0 to an unimplemented register ADC:CCR (0x40012708) generated from SVD
+[23:21:03.9625] [WARNING] adc1: Unhandled write to offset 0x8. Unhandled bits: [28] when writing value 0x10000001. Tags: External trigger enable for regular channels (0x1).
+[23:21:03.9625] [WARNING] adc1: Unhandled write to offset 0xC. Unhandled bits: [12] when writing value 0x1000. Tags: Channel 14 sampling time (0x1).
+[23:21:03.9626] [WARNING] adc1: Unhandled write to offset 0x14. Unhandled bits: [0-2] when writing value 0x7. Tags: Data offset for injected channel 1 (0x7).
+[23:21:03.9626] [WARNING] adc1: Unhandled read from offset 0x28 (WatchdogLowerThreshold).
+[23:21:03.9626] [WARNING] adc1: Unhandled write to offset 0x28 (WatchdogLowerThreshold), value 0x40000.
+[23:21:03.9627] [WARNING] sysbus: [cpu: 0x8000B5A] ReadDoubleWord from an unimplemented register ADC:CCR (0x40012708), returning a value from SVD: 0x0
+[23:21:03.9627] [WARNING] sysbus: [cpu: 0x8000B60] WriteDoubleWord of value 0x800000 to an unimplemented register ADC:CCR (0x40012708) generated from SVD
+[23:21:03.9628] [WARNING] adc1: Unhandled write to offset 0x8. Unhandled bits: [31] when writing value 0x80000001. Tags: RESERVED (0x1).
+[23:21:03.9632] [WARNING] flashController: Unhandled read from offset 0x78 (WriteProtection1+0x58).
+[23:21:04.0156] [INFO] lrwan1: Machine paused.
+[23:21:04.0170] [INFO] lrwan1: Machine resumed.
+[23:21:04.0409] [INFO] lrwan1: Machine paused.
+[23:21:04.0427] [INFO] lrwan1: Machine resumed.
+[23:21:04.1613] [INFO] lrwan1: Machine paused.
 1193 eventos guardados en /home/jmaster/computer-organization-coursework/redsiliente-lora/firmware/gateway_cli_pwm/sim/resultados/eventos.csv
 
 Renode is quitting
 
 
-[09:02:08.7848] [INFO] lrwan1: Disposed.
+[23:21:04.3028] [INFO] lrwan1: Disposed.

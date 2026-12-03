@@ -1,0 +1,27 @@
+
+Redsiliente gateway - CLI/PWM (B-L072Z-LRWAN1)
+Type 'help' for the command list.
+> fade gamma
+OK, fading with gamma 2.2 curve (4 s per cycle)
+> set frequency 2000
+OK, applied PWM frequency: 2000.000 Hz = 32000000 / ((0 + 1) * (15999 + 1))
+> status
+System clock: 32000000 Hz (PLL)
+Timer clock: 32000000 Hz (TIM3 CH2)
+PWM frequency: 2000.000 Hz (requested 2000 Hz)
+Duty cycle: 7.6 % (PSC=0 ARR=15999 CCR=1216)
+PWM output: enabled
+Mode: fade, curve: gamma 2.2, brightness: 31 %
+Button: DEBOUNCE_PRESS, presses: 0
+> button
+State: RELEASED, pin now: LOW, active level: HIGH
+Raw edges: 10, valid presses: 1, bounces rejected: 4
+> status
+System clock: 32000000 Hz (PLL)
+Timer clock: 32000000 Hz (TIM3 CH2)
+PWM frequency: 2000.000 Hz (requested 2000 Hz)
+Duty cycle: 0.0 % (PSC=0 ARR=15999 CCR=0)
+PWM output: enabled
+Mode: level (button), curve: gamma 2.2, brightness: 0 %
+Button: RELEASED, presses: 1
+> 

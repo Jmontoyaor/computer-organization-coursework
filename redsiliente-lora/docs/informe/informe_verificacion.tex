@@ -68,8 +68,10 @@ registros del SX1276 y un firmware de práctica sobre la placa del gateway.
 
 Este informe complementa ese trabajo con lo pedido para la entrega final: el conteo de periféricos, líneas
 y entradas de los dos firmwares (ESP32 y STM32), las conexiones y su tipo, la comunicación gateway--UART, la
-lógica del proyecto escrita en C, los tipos de test de firmware y una matriz de verificación que separa las
-pruebas de software de las de firmware. Todos los resultados se obtuvieron ejecutando las pruebas en el PC de
+lógica del proyecto escrita en C, cómo se coordinan las tareas del superloop (con una prueba de eventos
+cercanos en el tiempo), el camino de una entrada hasta la salida observable, los tipos de test de firmware y
+una matriz de verificación que separa las pruebas de software de las de firmware y marca los casos normales y
+las condiciones límite. Todos los resultados se obtuvieron ejecutando las pruebas en el PC de
 desarrollo (Ubuntu, gcc 13, Python 3.12, PlatformIO y Renode 1.17.1); lo que necesita las placas y el
 analizador lógico queda marcado como \pend{} (hardware).
 

@@ -17,6 +17,7 @@ MD = AQUI.parent / "informe_verificacion.md"
 SALIDA = AQUI / "cuerpo.tex"
 # Figuras TikZ que se insertan al comienzo de una seccion (titulo sin numero -> archivo)
 FIGURAS = {"Conexiones y tipo de conexiones": "figura_conexiones",
+           "Concurrencia: superloop cooperativo": "figura_superloop",
            "Tipos de test de firmware": "figura_tests"}
 
 ESPECIALES = {"\\": r"\textbackslash{}", "&": r"\&", "%": r"\%", "$": r"\$", "#": r"\#",

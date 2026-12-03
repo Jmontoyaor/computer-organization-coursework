@@ -1,0 +1,77 @@
+:name: gateway_cli_pwm en Renode - eventos cercanos en el tiempo
+:description: Fade en curso + pulsacion de B1 con rebotes + dos comandos en la misma rafaga.
+# Plantilla: correr_simulacion.py reemplaza {SIM} por la ruta de esta carpeta.
+#   python3 correr_simulacion.py --renode <ruta a renode> --escenario concurrencia
+# Salidas en sim/resultados/concurrencia/: uart.txt (terminal) y eventos.csv (flancos
+# de PB5, bytes que el firmware transmite por LPUART1 y marcas).
+# Lo esperado (escrito desde el codigo antes de correr) esta en verificar_simulacion.py
+# (ESPERADO_CONC) y en la seccion 12 del README.
+
+using sysbus
+mach create "lrwan1"
+machine LoadPlatformDescription @{SIM}/resultados/stm32l072_32mhz.repl
+machine LoadPlatformDescription @{SIM}/lrwan1_ajustes.repl
+
+sysbus LoadELF @{SIM}/../.pio/build/lrwan1_cli/firmware.elf
+lpuart1 CreateFileBackend @{SIM}/resultados/concurrencia/uart.txt true
+include @{SIM}/sonda.py
+sonda_conectar
+sonda_uart "sysbus.lpuart1"
+# Cuanto de sincronizacion de 10 us: los eventos que inyecta este script y la marca de
+# tiempo de cada byte transmitido quedan con esa resolucion.
+emulation SetGlobalQuantum "0.00001"
+
+# Arranque (B1 en reposo = bajo en el modelo)
+emulation RunFor "0.2"
+
+# Fade gamma en curso: un paso de brillo cada 20 ms (application_task)
+sonda_marcar "conc_fade"
+lpuart1 WriteLine "fade gamma"
+emulation RunFor "0.6"
+
+# Eventos cercanos. t0 = conc_eventos: primer contacto de B1.
+sonda_marcar "conc_eventos"
+gpioPortB OnGPIO 2 true
+emulation RunFor "0.001"
+# t0 + 1 ms: dos comandos en la misma rafaga (26 bytes), con B1 aun rebotando
+sonda_marcar "conc_comandos"
+lpuart1 WriteLine "set frequency 2000"
+lpuart1 WriteLine "status"
+emulation RunFor "0.001"
+# t0 + 2 ms: rebote 1
+gpioPortB OnGPIO 2 false
+emulation RunFor "0.001"
+gpioPortB OnGPIO 2 true
+emulation RunFor "0.001"
+# t0 + 4 ms: rebote 2
+gpioPortB OnGPIO 2 false
+emulation RunFor "0.001"
+gpioPortB OnGPIO 2 true
+emulation RunFor "0.001"
+# t0 + 6 ms: rebote 3
+gpioPortB OnGPIO 2 false
+emulation RunFor "0.001"
+# t0 + 7 ms: B1 queda pulsado (ultimo flanco de la pulsacion)
+sonda_marcar "conc_boton_estable"
+gpioPortB OnGPIO 2 true
+emulation RunFor "0.15"
+
+# Soltar con un rebote
+sonda_marcar "conc_soltar"
+gpioPortB OnGPIO 2 false
+emulation RunFor "0.002"
+gpioPortB OnGPIO 2 true
+emulation RunFor "0.001"
+gpioPortB OnGPIO 2 false
+emulation RunFor "0.1"
+
+# Contadores y estado final
+sonda_marcar "conc_consulta"
+lpuart1 WriteLine "button"
+emulation RunFor "0.01"
+lpuart1 WriteLine "status"
+emulation RunFor "0.02"
+
+sonda_marcar "conc_fin"
+sonda_guardar @{SIM}/resultados/concurrencia/eventos.csv
+quit

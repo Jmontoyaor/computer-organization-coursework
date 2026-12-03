@@ -3,10 +3,12 @@
 # -----------------------------------------------------------------------------
 #  Registra cada cambio de nivel de PB5 (salida PWM) con el tiempo VIRTUAL del
 #  microcontrolador emulado, y marcas con el nombre de cada caso de prueba.
+#  Con sonda_uart tambien registra cada byte que el firmware transmite por una
+#  UART (tipo "uart_tx", valor = codigo del byte), para medir cuando responde.
 #  Se carga desde simulacion.resc con "include @sonda.py"; las funciones mc_*
 #  quedan como comandos del monitor de Renode.
 # =============================================================================
-eventos = []  # (tiempo_s, tipo, valor): tipo "pb5" o "marca"
+eventos = []  # (tiempo_s, tipo, valor): tipo "pb5", "uart_tx" o "marca"
 
 
 def _ahora():
@@ -21,6 +23,17 @@ def mc_sonda_conectar():
         eventos.append((_ahora(), "pb5", 1 if estado else 0))
 
     sonda.StateChanged += al_cambiar
+
+
+def mc_sonda_uart(nombre):
+    import clr
+    from Antmicro.Renode.Peripherals.UART import IUART
+    uart = clr.Convert(monitor.Machine[nombre], IUART)  # p. ej. "sysbus.lpuart1"
+
+    def al_transmitir(byte):
+        eventos.append((_ahora(), "uart_tx", int(byte)))
+
+    uart.CharReceived += al_transmitir
 
 
 def mc_sonda_marcar(nombre):
