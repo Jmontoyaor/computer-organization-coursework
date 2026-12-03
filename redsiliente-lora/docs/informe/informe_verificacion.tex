@@ -1,39 +1,80 @@
 % =====================================================================
-%  Informe técnico: Redsiliente --- verificación de firmware y comunicación
-%  El cuerpo (cuerpo.tex) se genera desde ../informe_verificacion.md:
+%  Redsiliente: verificación de los firmwares y de la comunicación
+%  Formato: el de la memoria del Grupo 5 (NTC 1486). El cuerpo (cuerpo.tex)
+%  se genera desde ../informe_verificacion.md:
 %      python3 md_a_tex.py && tectonic informe_verificacion.tex
 % =====================================================================
 \input{preambulo}
 
+% Datos de la cubierta: agregar integrantes y profesor si corresponde
+\newcommand{\titulo}{REDSILIENTE: RED LoRa DE REPORTE DE DAÑOS\\ VERIFICACIÓN DE LOS FIRMWARES ESP32 Y STM32,\\ COMUNICACIÓN GATEWAY--UART Y MATRIZ DE VERIFICACIÓN}
+\newcommand{\autores}{JUAN FERNANDO MONTOYA ORTIZ}
+\newcommand*{\profesor}{GUSTAVO ADOLFO OSORIO LONDOÑO}
+
 \begin{document}
+\hypersetup{pageanchor=false}
 
-\begin{center}
-  {\sffamily\bfseries\LARGE\color{azul} Informe técnico: Redsiliente\par}
-  \vspace{5pt}
-  {\sffamily\large Verificación de los firmwares ESP32 y STM32, comunicación gateway--UART\\
-   y matriz de verificación\par}
-  \vspace{7pt}
-  \ifx\autor\empty\else{\autor\par}\vspace{2pt}\fi
-  {\small\color{gris}Estructuras Computacionales --- proyecto final\par}
-\end{center}
-\vspace{4pt}
+% ---------- Cubierta
+\begin{titlepage}
+\centering
+\textbf{\titulo}\par
+\vfill
+\autores\par
+\vfill
+UNIVERSIDAD NACIONAL DE COLOMBIA -- SEDE MANIZALES\\
+FACULTAD DE INGENIERÍA Y ARQUITECTURA\\
+DEPARTAMENTO DE INGENIERÍA ELÉCTRICA, ELECTRÓNICA Y COMPUTACIÓN\\
+MANIZALES\\
+2026
+\end{titlepage}
 
-\begin{table}[H]
-  \centering\small
-  \caption{Datos generales del proyecto.}
-  \begin{tabularx}{\textwidth}{@{}P{3.1cm} L@{}}
-    \toprule
-    Dato & Valor \\
-    \midrule
-    Sistema      & Red LoRa P2P (915 MHz) de reporte de daños: 2 nodos + 1 gateway + PC del PMU \\
-    Nodo         & LILYGO TTGO LoRa32 T3 v1.6.1: ESP32 + SX1276, teclado 4x4, OLED \\
-    Gateway      & ST B-L072Z-LRWAN1: STM32L072CZ + SX1276 (módulo Murata CMWX1ZZABZ) \\
-    Enlace al PC & LPUART1 $\rightarrow$ ST-LINK (VCP) $\rightarrow$ USB, 115200 8N1 \\
-    Lenguaje     & C11 (lógica y protocolo) + C++ Arduino (acceso al hardware) \\
-    Pruebas      & gcc, PlatformIO, Renode 1.17.1, Python 3 (biblioteca estándar) \\
-    \bottomrule
-  \end{tabularx}
-\end{table}
+% ---------- Portada
+\begin{titlepage}
+\centering
+\textbf{\titulo}\par
+\vfill
+\autores\par
+\vfill
+Informe técnico del proyecto final de la asignatura Estructuras Computacionales, 2026-2\par
+\ifx\profesor\empty\else
+\vspace{1cm}
+Profesor\\
+\profesor\par
+\fi
+\vfill
+UNIVERSIDAD NACIONAL DE COLOMBIA -- SEDE MANIZALES\\
+FACULTAD DE INGENIERÍA Y ARQUITECTURA\\
+DEPARTAMENTO DE INGENIERÍA ELÉCTRICA, ELECTRÓNICA Y COMPUTACIÓN\\
+MANIZALES\\
+2026
+\end{titlepage}
+
+\hypersetup{pageanchor=true}
+\setcounter{page}{3}
+\tableofcontents
+\newpage
+\listoftables
+\newpage
+\listoffigures
+\newpage
+
+% =====================================================================
+\unsec{Introducción}
+Redsiliente es una red de reporte de daños pensada para emergencias sin señal celular. Dos nodos de campo
+con ESP32 (LILYGO TTGO LoRa32 T3 v1.6.1) envían reportes por LoRa punto a punto en 915~MHz a un gateway con
+STM32L072 (ST B-L072Z-LRWAN1), que los valida y los reenvía por puerto serie (LPUART1, ST-LINK y USB) al PC
+del puesto de mando unificado. El repositorio del proyecto ya documentaba el hardware, los pines, los
+registros del SX1276 y un firmware de práctica sobre la placa del gateway.
+
+Este informe complementa ese trabajo con lo pedido para la entrega final: el conteo de periféricos, líneas
+y entradas de los dos firmwares (ESP32 y STM32), las conexiones y su tipo, la comunicación gateway--UART, la
+lógica del proyecto escrita en C, los tipos de test de firmware y una matriz de verificación que separa las
+pruebas de software de las de firmware. Todos los resultados se obtuvieron ejecutando las pruebas en el PC de
+desarrollo (Ubuntu, gcc 13, Python 3.12, PlatformIO y Renode 1.17.1); lo que necesita las placas y el
+analizador lógico queda marcado como \pend{} (hardware).
+
+El código del nodo ESP32 y del receptor LoRa está en un repositorio privado del equipo; aquí se usa para
+compilarlo y para compararlo con la librería en C, pero no se publica.
 
 \input{cuerpo}
 

@@ -5,8 +5,9 @@ Uso (desde redsiliente-lora/docs/informe/):
 
 Solo entiende el subconjunto de Markdown que usa el informe: titulos #/##/###, parrafos,
 listas con "-" y "1.", tablas, bloques ``` y en linea `codigo`, **negrita**, *cursiva*,
-enlaces [texto](url) y citas ">". El primer titulo y el parrafo siguiente se omiten: la
-portada la escribe informe_verificacion.tex. Genera cuerpo.tex.
+enlaces [texto](url) y citas ">". Todo lo anterior al primer "## " se omite: la portada y la
+introduccion las escribe informe_verificacion.tex. "Tabla: ..." antes de una tabla es su
+titulo. Genera cuerpo.tex.
 """
 import re
 from pathlib import Path
@@ -72,7 +73,7 @@ def celdas(linea: str):
     return partes
 
 
-def tabla(filas):
+def tabla(filas, titulo=None):
     cab, cuerpo = celdas(filas[0]), [celdas(f) for f in filas[2:]]
     n = len(cab)
     fuente = r"\scriptsize" if n >= 6 else r"\footnotesize"
@@ -83,6 +84,11 @@ def tabla(filas):
     out = [r"{" + fuente + (r"\setlength{\tabcolsep}{2.2pt}" if n >= 8 else r"\setlength{\tabcolsep}{3.5pt}"),
            r"\begin{xltabular}{\textwidth}{" + especif + "}", r"\toprule",
            " & ".join(r"\textbf{" + enlinea(c) + "}" for c in cab) + r" \\", r"\midrule\endhead"]
+    if titulo:
+        encabezado = out[2:5]  # toprule, fila de titulos, midrule\endhead
+        out[4] = r"\midrule\endfirsthead"
+        out[2:2] = [r"\caption{" + enlinea(titulo) + r"}\\"]
+        out += [r"\caption[]{" + enlinea(titulo.rstrip(".")) + r" (continuación).}\\"] + encabezado
     for fila in cuerpo:
         fila = (fila + [""] * n)[:n]
         txt = " & ".join(enlinea(c) for c in fila)
@@ -96,9 +102,9 @@ def tabla(filas):
 
 def convertir(md: str) -> str:
     lineas = md.splitlines()
-    i, out = 0, []
-    # se salta el titulo y el primer parrafo (portada)
-    while i < len(lineas) and not lineas[i].startswith("> "):
+    i, out, titulo_tabla = 0, [], None
+    # la portada y la introduccion las escribe informe_verificacion.tex
+    while i < len(lineas) and not lineas[i].startswith("## "):
         i += 1
     while i < len(lineas):
         l = lineas[i]
@@ -116,7 +122,16 @@ def convertir(md: str) -> str:
             while i < len(lineas) and lineas[i].startswith("|"):
                 filas.append(lineas[i])
                 i += 1
-            out.append(tabla(filas))
+            out.append(tabla(filas, titulo_tabla))
+            titulo_tabla = None
+            continue
+        if l.startswith("Tabla: "):
+            titulo_tabla = l[len("Tabla: "):].strip()
+            i += 1
+            continue
+        if l.startswith("## ") and not re.match(r"^## \d", l):
+            out.append(r"\unsec{" + enlinea(l[3:]) + "}")
+            i += 1
             continue
         m = re.match(r"^(#{2,3}) (.*)", l)
         if m:

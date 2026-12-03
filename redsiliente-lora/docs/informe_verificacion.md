@@ -9,12 +9,29 @@ conexiones) y **matriz de verificación** al final, separada en *Test → Softwa
 > desarrollo (Ubuntu, gcc 13, Python 3.12, PlatformIO, Renode 1.17.1). Lo que necesita las
 > placas y el analizador lógico queda marcado **PENDIENTE (hardware)**.
 
-## 1. Resumen
+## 1. Objetivos
+
+### 1.1 Objetivo general
+
+Verificar los firmwares del proyecto Redsiliente (nodo ESP32 y gateway STM32L072) y su comunicación hasta el PC, con pruebas ejecutables cuyos resultados queden registrados en una matriz de verificación.
+
+### 1.2 Objetivos específicos
+
+- Contar los periféricos, las líneas (de código y de señal) y las entradas de cada firmware.
+- Describir cada conexión del sistema y su tipo.
+- Documentar y probar la comunicación serie gateway → PC (LPUART1, 115200 8N1).
+- Escribir en C la lógica que no depende del hardware y probarla en el PC.
+- Clasificar los tipos de test de firmware y aplicar los que no requieren las placas.
+- Reunir los resultados en una matriz de verificación separada en *Test → Software* y *Test → Firmware*.
+
+## 2. Resumen
 
 Redsiliente es una red de reporte de daños para emergencias sin señal celular: dos
 **nodos ESP32** (LILYGO T3 v1.6.1) envían reportes por **LoRa P2P a 915 MHz** a un
 **gateway STM32L072** (B-L072Z-LRWAN1), que los reenvía por **UART (LPUART1 → ST-LINK →
 USB)** al PC del PMU. En esta rama se agregó:
+
+Tabla: Aportes de esta rama y su resultado.
 
 | Aporte | Dónde | Resultado |
 |---|---|---|
@@ -23,10 +40,12 @@ USB)** al PC del PMU. En esta rama se agregó:
 | Prueba de la **comunicación UART** por pseudo-terminal a 115200 8N1 | `protocolo/tests/test_uart_pty.c` | 174 de 174 |
 | Diferencial contra el firmware original (privado, local) | no versionado | 16 000 de 16 000 iguales |
 | **Veredicto automático** de la simulación en Renode | `firmware/gateway_cli_pwm/sim/verificar_simulacion.py` | PASA 12 / 12 casos verificables |
-| Compilación de los 3 firmwares sin advertencias | PlatformIO | OK (tamaños en la sec. 4) |
+| Compilación de los 3 firmwares sin advertencias | PlatformIO | OK (tamaños en la sec. 5) |
 | Este informe (md + PDF) | `docs/` | — |
 
-## 2. Análisis del repositorio
+## 3. Análisis del repositorio
+
+Tabla: Partes del repositorio y su estado antes de esta rama.
 
 | Parte | Qué es | Estado antes de esta rama |
 |---|---|---|
@@ -38,6 +57,8 @@ USB)** al PC del PMU. En esta rama se agregó:
 
 Commits de esta rama (`feat/redsiliente-verificacion`):
 
+Tabla: Commits de la rama.
+
 | Commit | Contenido |
 |---|---|
 | `4c18dab` | `refactor(gateway_cli_pwm)`: lógica independiente del hardware a módulos C + pruebas en el PC |
@@ -45,26 +66,30 @@ Commits de esta rama (`feat/redsiliente-verificacion`):
 | `2624ea0` | `test(gateway_cli_pwm)`: veredicto automático de la simulación en Renode |
 | (este) | `docs`: métricas, informe md + PDF |
 
-## 3. Contraste con lo pedido
+## 4. Contraste con lo pedido
+
+Tabla: Contraste entre lo pedido y el repositorio.
 
 | Punto pedido | Qué había en el repo | Qué se agregó | Estado |
 |---|---|---|---|
-| Firmware – 2 (ESP32, STM32): periféricos #, líneas #, entradas # | Tablas de pines y periféricos sin conteos; el ESP32 fuera del repo | Conteos por firmware: periféricos, líneas de código y líneas de señal, entradas y salidas (sec. 4); script `tools/metricas_firmware.py` | Cumplido |
-| Tipo de test de firmware | Simulación sin veredicto; pruebas de campo históricas | Clasificación de 8 tipos y cuáles se aplicaron (sec. 8) | Cumplido |
-| Comunicación gateway – UART | Formato descrito en el README | Contrato completo, librería C y prueba por pseudo-terminal 115200 8N1 (sec. 6) | Cumplido (falta captura real en Logic 2) |
-| Proyecto → C | Todo en C++/Arduino | Lógica de `gateway_cli_pwm` y protocolo en C11 con enlace C (sec. 7) | Cumplido |
-| Matriz de verificación (al final) con Test → Software y Test → Firmware | No existía | Sec. 12 | Cumplido |
-| Conexiones / tipo de conexiones | Diagrama y tablas de pines | Tabla de cada enlace con su tipo (sec. 5) | Cumplido |
+| Firmware – 2 (ESP32, STM32): periféricos #, líneas #, entradas # | Tablas de pines y periféricos sin conteos; el ESP32 fuera del repo | Conteos por firmware: periféricos, líneas de código y líneas de señal, entradas y salidas (sec. 5); script `tools/metricas_firmware.py` | Cumplido |
+| Tipo de test de firmware | Simulación sin veredicto; pruebas de campo históricas | Clasificación de 8 tipos y cuáles se aplicaron (sec. 9) | Cumplido |
+| Comunicación gateway – UART | Formato descrito en el README | Contrato completo, librería C y prueba por pseudo-terminal 115200 8N1 (sec. 7) | Cumplido (falta captura real en Logic 2) |
+| Proyecto → C | Todo en C++/Arduino | Lógica de `gateway_cli_pwm` y protocolo en C11 con enlace C (sec. 8) | Cumplido |
+| Matriz de verificación (al final) con Test → Software y Test → Firmware | No existía | Sec. 14 | Cumplido |
+| Conexiones / tipo de conexiones | Diagrama y tablas de pines | Tabla de cada enlace con su tipo (sec. 6) | Cumplido |
 | Documento | README | Este informe en md y PDF | Cumplido |
 
-## 4. Los dos firmwares: periféricos, líneas y entradas
+## 5. Los dos firmwares: periféricos, líneas y entradas
 
 **Cómo se interpretó "Líneas".** Se dan las dos lecturas: **líneas de código** (contadas
 con `tools/metricas_firmware.py`: sin líneas en blanco ni de solo comentario) y **líneas de
 señal** (pines del microcontrolador usados). Las entradas y salidas se cuentan sobre las
 líneas de señal; un pin bidireccional (I2C SDA, SWDIO) se cuenta aparte.
 
-### 4.1 Nodo — ESP32 (`node_reporter`, LILYGO T3 v1.6.1)
+### 5.1 Nodo — ESP32 (`node_reporter`, LILYGO T3 v1.6.1)
+
+Tabla: Nodo ESP32: periféricos, líneas y entradas.
 
 | Concepto | Cantidad | Detalle |
 |---|---|---|
@@ -79,7 +104,9 @@ líneas de señal; un pin bidireccional (I2C SDA, SWDIO) se cuenta aparte.
 
 Derivación: 9 + 10 + 1 = 20 líneas de señal (tabla "Nodo (ESP32)" de la sec. 4 del README).
 
-### 4.2 Gateway — STM32L072 (`gateway_receiver`, B-L072Z-LRWAN1)
+### 5.2 Gateway — STM32L072 (`gateway_receiver`, B-L072Z-LRWAN1)
+
+Tabla: Gateway STM32L072: periféricos, líneas y entradas.
 
 | Concepto | Cantidad | Detalle |
 |---|---|---|
@@ -94,7 +121,9 @@ Derivación: 9 + 10 + 1 = 20 líneas de señal (tabla "Nodo (ESP32)" de la sec. 
 
 Derivación: 4 + 12 + 2 = 18 (PA5/LD2 no se usa: comparte pin con DIO4).
 
-### 4.3 Firmware de la guía — STM32L072 (`gateway_cli_pwm`, misma placa)
+### 5.3 Firmware de la guía — STM32L072 (`gateway_cli_pwm`, misma placa)
+
+Tabla: Firmware de la guía en el STM32L072: periféricos, líneas y entradas.
 
 | Concepto | Cantidad | Detalle |
 |---|---|---|
@@ -108,7 +137,9 @@ Derivación: 4 + 12 + 2 = 18 (PA5/LD2 no se usa: comparte pin con DIO4).
 La librería `protocolo/` (C, independiente de placa) suma **940** líneas de código
 (`.c` 737, `.h` 203).
 
-## 5. Conexiones y tipo de conexiones
+## 6. Conexiones y tipo de conexiones
+
+Tabla: Conexiones del sistema y su tipo.
 
 | Enlace | Extremos | Tipo | Sincronía / dúplex | Topología | Medio | Velocidad / nivel |
 |---|---|---|---|---|---|---|
@@ -128,11 +159,11 @@ La librería `protocolo/` (C, independiente de placa) suma **940** líneas de c�
 | Botón B1 | PB2 ← pulsador | Digital | Entrada (sondeo + antirrebote 20 ms) | Punto a punto | PCB | 3,3 V |
 | MCO | RCC → PA8 | Reloj | Salida continua | Punto a punto | PCB → punta del analizador | SYSCLK / 16 = 2 MHz |
 
-## 6. Comunicación gateway – UART
+## 7. Comunicación gateway – UART
 
 - **Periférico:** LPUART1 en PA2 (TX) / PA3 (RX), función alternativa AF6. En esta placa el
   `Serial` de STM32duino es LPUART1, no USART2 (los comentarios del firmware privado dicen
-  USART2; ver sec. 9).
+  USART2; ver sec. 10).
 - **Formato:** 115200 baudios, 8 bits, sin paridad, 1 de parada. `BRR = 256·32 MHz/115200 = 71111`.
 - **Línea de datos:** la trama recibida por LoRa + `|RSSI` + `\r\n`:
   ```
@@ -146,18 +177,22 @@ La librería `protocolo/` (C, independiente de placa) suma **940** líneas de c�
 
 **Cómo se probó** (detalle en [`protocolo/README.md`](../protocolo/README.md)):
 
+Tabla: Pruebas de la comunicación gateway–UART.
+
 | Prueba | Qué hace | Resultado |
 |---|---|---|
 | `test_uart_pty` | Abre un pseudo-terminal, configura ambos extremos a 115200 8N1 crudo; un proceso "gateway" escribe una sesión realista en trozos de 1–200 B al ritmo de 115200; el "PC" lee, arma líneas y clasifica | 174 / 174; 1077 B y 22 líneas íntegras; detecta la desconexión |
 | `cruce_python.py` | 6100 casos al azar contra `hashlib`/`hmac` de Python y la lógica del backend | 6100 / 6100 |
 | Diferencial local | El `MessageProcessor::process` original (compilado en el PC con g++) vs la librería C: 5000 paquetes, texto serie y ACK | 5000 / 5000 iguales |
 
-## 7. Proyecto en C
+## 8. Proyecto en C
 
 Decisión: la lógica que no depende del hardware se escribió en **C11** con enlace C
 (`extern "C"` en los `.h`), y el pegamento con Arduino/HAL (HardwareTimer, `Serial`,
 `digitalRead`, SPI) queda en C++ porque el core STM32duino es C++. Así la misma lógica corre
 en el STM32 y en el PC, donde se prueba con `gcc -std=c11 -Wall -Wextra -Werror -pedantic`.
+
+Tabla: Módulos escritos en C.
 
 | Módulo C | Origen | Qué hace |
 |---|---|---|
@@ -175,7 +210,9 @@ advertencias y, ejecutado en Renode, la salida de la terminal (`uart.txt`) es **
 byte a byte** a la de antes del cambio y PB5 tiene los mismos 1172 flancos en el mismo orden
 (desplazados entre 0,17 y 1,77 µs de tiempo virtual).
 
-## 8. Tipos de test de firmware
+## 9. Tipos de test de firmware
+
+Tabla: Tipos de test de firmware.
 
 | Tipo | Qué verifica | Herramienta | Aplicado |
 |---|---|---|---|
@@ -188,7 +225,7 @@ byte a byte** a la de antes del cambio y PB5 tiene los mismos 1172 flancos en el
 | *Hardware in the loop* | Señales en la placa: PWM, MCO, UART, SPI | Saleae Logic 2 | **Pendiente** (requiere placas) |
 | Prueba de campo | Sistema completo con las 3 placas | Placas + PC | Histórica (README sec. 9) |
 
-## 9. Hallazgos
+## 10. Hallazgos
 
 Al contrastar nodo, gateway, PC y documentación (evidencia en `protocolo/README.md` sec. 7):
 
@@ -204,14 +241,14 @@ Al contrastar nodo, gateway, PC y documentación (evidencia en `protocolo/README
 10. El contrato dice ~65 B por trama; las reales miden 51–52 B.
 11. Los comentarios del gateway privado dicen USART2; el `Serial` real es LPUART1.
 
-## 10. Pendientes y limitaciones
+## 11. Pendientes y limitaciones
 
 - **Captura con Logic 2 sobre las placas** (PWM, MCO 2 MHz, UART, SPI del nodo): pendiente.
 - Renode no modela el **MCO**, el **SX1276** ni los canales internos del **ADC**: casos 11–13 quedan *no verificables en emulador*.
 - `pwm_simulado.png` es la figura anterior al paso a C (no hay `matplotlib` en el PC); las mediciones numéricas sí son nuevas.
 - El código del nodo ESP32 y del receptor LoRa es **privado**: aquí solo hay su contrato reimplementado en C; la compilación y el diferencial contra ese código se hicieron localmente.
 
-## 11. Cómo reproducir
+## 12. Cómo reproducir
 
 ```bash
 cd redsiliente-lora
@@ -222,11 +259,22 @@ python3 firmware/gateway_cli_pwm/sim/correr_simulacion.py --renode <ruta>/renode
 python3 tools/metricas_firmware.py firmware/gateway_cli_pwm protocolo             # líneas de código
 ```
 
-## 12. Matriz de verificación
+## 13. Conclusiones
+
+- La lógica del firmware STM32 que no depende del hardware quedó en C y se prueba en el PC en segundos: 54 pruebas y 439 verificaciones sin fallas. Al ejecutar el firmware en Renode, la salida es idéntica a la de antes del cambio, así que el paso a C no alteró el comportamiento.
+- El contrato nodo → gateway → PC quedó escrito en una librería C y comprobado de tres formas independientes: vectores normativos (FIPS 180-4, RFC 4231), cruce con Python (6100 casos) y diferencial contra el firmware original (16 000 casos), todas sin diferencias.
+- La comunicación gateway–UART se probó a 115200 8N1 sobre un pseudo-terminal real del sistema operativo, con las líneas de datos y de diagnóstico que escribe el gateway.
+- La simulación pasó de registrar salidas a dar un veredicto automático con tolerancias explícitas: 12 de 12 casos verificables pasan.
+- Contrastar el código con la documentación reveló 11 inconsistencias, entre ellas un ejemplo de ACK con la firma equivocada y una política distinta para tramas con firma inválida en el gateway y en el backend.
+- Lo que falta depende del hardware: la captura con Logic 2 sobre las placas y la verificación del MCO, el SX1276 y el ADC, que el emulador no modela.
+
+## 14. Matriz de verificación
 
 Métodos: **I** inspección, **A** análisis, **D** demostración, **P** prueba.
 
-### 12.1 Test → Software (lógica y comunicación, ejecutadas en el PC)
+### 14.1 Test → Software (lógica y comunicación, ejecutadas en el PC)
+
+Tabla: Matriz de verificación: Test → Software.
 
 | ID | Requisito | Componente | Método | Test | Criterio | Resultado observado | Estado |
 |---|---|---|---|---|---|---|---|
@@ -248,7 +296,9 @@ Métodos: **I** inspección, **A** análisis, **D** demostración, **P** prueba.
 | SW-16 | Equivalencia con el firmware original | `protocolo` vs firmware privado | A / P | Diferencial local (no versionado) | 0 diferencias | 16 000 / 16 000 | PASA |
 | SW-17 | Total protocolo | `protocolo` | P | `make -C protocolo test` | 0 fallas | 6570 / 6570 | PASA |
 
-### 12.2 Test → Firmware (binario para el MCU, emulador y placa)
+### 14.2 Test → Firmware (binario para el MCU, emulador y placa)
+
+Tabla: Matriz de verificación: Test → Firmware.
 
 | ID | Requisito | Componente | Método | Test | Criterio | Resultado observado | Estado |
 |---|---|---|---|---|---|---|---|
@@ -277,3 +327,15 @@ Métodos: **I** inspección, **A** análisis, **D** demostración, **P** prueba.
 
 **Resumen de la matriz:** 17 de 17 pruebas de software pasan; en firmware pasan 17 (2 de
 ellas históricas), 3 no son verificables en el emulador y 2 están pendientes de hardware.
+
+## Referencias
+
+1. Semtech. *SX1276/77/78/79 — 137 MHz to 1020 MHz Low Power Long Range Transceiver*, hoja de datos, rev. 7, 2020.
+2. STMicroelectronics. *RM0367: Ultra-low-power STM32L0x3 advanced Arm-based 32-bit MCUs*, manual de referencia.
+3. STMicroelectronics. *UM2115: Discovery kit for LoRaWAN, Sigfox and LPWAN protocols with STM32L0 (B-L072Z-LRWAN1)*, manual de usuario.
+4. Espressif Systems. *ESP32 Technical Reference Manual*.
+5. NIST. *FIPS PUB 180-4: Secure Hash Standard (SHS)*, 2015.
+6. H. Krawczyk, M. Bellare y R. Canetti. *RFC 2104: HMAC — Keyed-Hashing for Message Authentication*, IETF, 1997.
+7. M. Nystrom. *RFC 4231: Identifiers and Test Vectors for HMAC-SHA-224, -256, -384 and -512*, IETF, 2005.
+8. Antmicro. *Renode 1.17.1 documentation*, https://renode.readthedocs.io
+9. Repositorio del proyecto: https://github.com/Jmontoyaor/computer-organization-coursework (carpeta `redsiliente-lora`).
